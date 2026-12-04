@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Logs / Mitschnitte
+*.log
+logs/
+
+# Editor
+.vscode/
+*.code-workspace
+.claude/settings.local.json
+
+# Trumas Daten (Fehlertexte, LDF, Protokoll-Mitschrift) – nur lokal, nie ins Repo
+truma_daten/
+
+# Arbeitsnotizen nur lokal
+CLAUDE.md

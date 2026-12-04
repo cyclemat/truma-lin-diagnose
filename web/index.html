@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LIN Diagnose für Truma-Heizungen</title>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171a21; --panel2:#1e222b; --line:#2a2f3a;
+    --fg:#e7ebf0; --muted:#9aa4b2; --orange:#ff7a1a; --orange2:#ffb062;
+    --blue:#3aa0ff; --green:#3ddc84; --red:#ff5d5d; --yellow:#ffcf4a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif}
+  header{display:flex;align-items:center;gap:14px;padding:12px 18px;background:linear-gradient(90deg,#1b1206,#0f1115 60%);border-bottom:1px solid var(--line)}
+  .logo{font-weight:800;font-size:19px;letter-spacing:.5px}
+  .logo .o{color:var(--orange)} .logo .s{color:#cdd6e0}
+  .pill{font-size:12px;color:var(--muted);border:1px solid var(--line);padding:2px 8px;border-radius:20px}
+  main{max-width:1100px;margin:0 auto;padding:18px;display:grid;gap:16px}
+  .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+  label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px}
+  select,input,button{font:inherit;background:var(--panel2);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+  select{min-width:230px}
+  button{cursor:pointer}
+  button.primary{background:var(--orange);color:#2a1400;border-color:var(--orange);font-weight:700}
+  button.primary:hover{background:var(--orange2)}
+  button.ghost:hover{border-color:var(--orange)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:820px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .card h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--orange2)}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13px}
+  .kv .k{color:var(--muted)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase}
+  td.num{text-align:right;font-variant-numeric:tabular-nums}
+  .err{background:#241315;border:1px solid #512; border-radius:10px;padding:10px;margin-bottom:8px}
+  .err.warn{background:#241f10;border-color:#5a4a12}
+  .err .code{font-weight:800;color:var(--red)} .err.warn .code{color:var(--yellow)}
+  .err ul{margin:6px 0 0 18px;padding:0;color:var(--muted)}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#555;margin-right:6px}
+  .dot.on{background:var(--green)} .dot.off{background:#555}
+  .log{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--muted);max-height:160px;overflow:auto;white-space:pre-wrap}
+  .muted{color:var(--muted)}
+  .banner{background:#1a130a;border:1px solid #5a3a12;border-radius:10px;padding:10px 12px;color:var(--orange2);font-size:12.5px}
+  .search{width:100%;margin-bottom:8px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><span class="o">LIN</span> <span class="s">Diagnose</span> <span class="muted" style="font-weight:400;font-size:13px">für Truma-Heizungen</span></div>
+  <span class="pill" id="mode">—</span>
+  <span class="pill"><span class="dot" id="connDot"></span><span id="connTxt">nicht verbunden</span></span>
+  <span class="pill" style="margin-left:auto">Inoffiziell · kein Truma-Produkt · Beta</span>
+</header>
+<main>
+  <div class="bar">
+    <div>
+      <label>COM-Port</label>
+      <select id="port"></select>
+    </div>
+    <div>
+      <label>Baud (empfohlen: 9600)</label>
+      <select id="baud">
+        <option value="9600" selected>9600 — Combi &amp; alle Heizungen</option>
+        <option value="19200">19200 — CI-BUS / CP plus</option>
+      </select>
+    </div>
+    <button class="ghost" id="refresh">Ports neu suchen</button>
+    <button class="primary" id="connect">Verbinden &amp; erkennen</button>
+    <button class="ghost" id="enable" title="Diagnose-Frames der 2018er Geräte freischalten (B7)">Diagnose freischalten</button>
+    <button class="ghost" id="disconnect">Trennen</button>
+    <span class="muted" id="hint" style="align-self:center"></span>
+  </div>
+
+  <div id="simBanner" class="banner" style="display:none">
+    Simulator-Modus: Es ist keine echte Hardware angeschlossen. Wähle ein simuliertes Gerät im Port-Menü, um das Tool ohne Gerät auszuprobieren.
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Gerät</h2>
+      <div class="kv" id="dev">
+        <div class="k">Status</div><div id="d_status">—</div>
+        <div class="k">Geräte-ID / Variante</div><div id="d_fid">—</div>
+        <div class="k">Gerät</div><div id="d_model">—</div>
+        <div class="k">Profil</div><div id="d_profile">—</div>
+        <div class="k">Diagnose</div><div id="d_diag">—</div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Aktive Fehler</h2>
+      <div id="errors"><span class="muted">—</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Live-Werte</h2>
+    <input class="search" id="sigSearch" placeholder="Wert filtern…">
+    <table><thead><tr><th>Wert</th><th>Anzeige</th><th class="num">roh</th></tr></thead>
+    <tbody id="signals"></tbody></table>
+  </div>
+
+  <div class="card">
+    <h2>Protokoll</h2>
+    <div class="log" id="log"></div>
+  </div>
+  <p class="muted" style="font-size:12px;text-align:center">Privates Hobbyprojekt – nicht verbunden mit Truma. Arbeiten an Gasanlagen nur durch Fachleute.</p>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

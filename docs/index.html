@@ -144,7 +144,9 @@
         <div class="k" data-t="family"></div><div id="d_model">—</div>
         <div class="k" data-t="profile"></div><div id="d_profile">—</div>
         <div class="k" data-t="diag"></div><div id="d_diag">—</div>
+        <div class="k" data-t="dbTexts"></div><div id="d_db">—</div>
       </div>
+      <input type="file" id="dbFile" accept=".json,application/json" hidden>
     </div>
     <div class="card">
       <h2 data-t="errors"></h2>
@@ -199,7 +201,7 @@ const T = {
   de: {
     sub: 'für Truma-Heizungen', badge: 'Inoffiziell · kein Truma-Produkt · Beta',
     noSerial: 'Dieser Browser kann nicht auf USB-Adapter zugreifen. Bitte <b>Chrome</b> oder <b>Edge</b> am PC verwenden (nicht am Handy). Den Simulator kannst du trotzdem ausprobieren.',
-    howto: '<b>So geht’s:</b><ol><li>FTDI-Adapter (3,3 V) mit LIN-Transceiver an den PC und an die Heizung (LIN, 12 V, Masse) – siehe Anschlussplan unten.</li><li><b>Betriebsart wählen:</b> <b>Slave</b> = CP plus bleibt dran, nur mitlesen (gut für den ersten Test). <b>Master</b> = CP plus abklemmen, Master-Jumper setzen, volle Diagnose.</li><li>Windows: im Gerätemanager beim FTDI-Anschluss den <b>Latency-Timer auf 1 ms</b> stellen.</li><li><b>Adapter verbinden</b> drücken und den Anschluss wählen. Im Master-Betrieb danach <b>Diagnose freischalten</b> (Combi ab 2018, VarioHeat, AquaGo, Klimaanlagen).</li></ol>Ohne Hardware: unten ein simuliertes Gerät starten. <b>Beta</b> – an echter Hardware noch nicht getestet.',
+    howto: '<b>So geht’s:</b><ol><li>FTDI-Adapter (3,3 V) mit LIN-Transceiver an den PC und an die Heizung (LIN, 12 V, Masse) – siehe Anschlussplan unten.</li><li><b>Betriebsart wählen:</b> <b>Slave</b> = CP plus bleibt dran, nur mitlesen (gut für den ersten Test). <b>Master</b> = CP plus abklemmen, Master-Jumper setzen, volle Diagnose.</li><li>Windows: im Gerätemanager beim FTDI-Anschluss den <b>Latency-Timer auf 1 ms</b> stellen.</li><li><b>Adapter verbinden</b> drücken und den Anschluss wählen. Im Master-Betrieb danach <b>Diagnose freischalten</b> (Combi ab 2018, VarioHeat, AquaGo, Klimaanlagen).</li></ol>Ohne Hardware: unten ein simuliertes Gerät starten. <b>Beta</b> – mit dem Python-Werkzeug an einer echten Combi Gas ab 2018 geprüft, diese Online-Version an echter Hardware noch nicht.',
     baud: 'Baud', baud9600: '9600 – alle Heizungen', baud19200: '19200 – CI-BUS / CP plus',
     connect: 'Adapter verbinden', simLabel: 'Ohne Hardware', simStart: 'Simulator starten',
     sim2018: 'Simuliert: Combi Gas ab 2018', simAlt: 'Simuliert: Combi Gas bis 2018', simDiesel: 'Simuliert: Combi D Diesel ab 2018',
@@ -233,7 +235,7 @@ const T = {
     profVario: 'VarioHeat', profAqua: 'AquaGo', profAventa: 'Klimaanlage Aventa (K2)', profK1K3: 'Klimaanlage (K1/K3)',
     simVario: 'Simuliert: VarioHeat', simAqua: 'Simuliert: AquaGo', simAventa: 'Simuliert: Klimaanlage Aventa (K2)',
     elTitle: 'Fehlerspeicher (Beta)',
-    elHint: 'Frühere Fehler, die das Gerät gespeichert hat – mit Betriebsstunden und Messwerten zum Zeitpunkt des Fehlers. <b>Noch nicht an echter Hardware geprüft</b>: zuerst nur <b>lesen</b> und als Datei speichern. Ältere Klimaanlagen: nur Rohdaten. Combi ab 2018 mit Software 1.x: noch nicht unterstützt.',
+    elHint: 'Frühere Fehler, die das Gerät gespeichert hat – mit Betriebsstunden und Messwerten zum Zeitpunkt des Fehlers. Lesen ist an einer echten Combi Gas ab 2018 geprüft, <b>Löschen noch nicht</b>: zuerst nur <b>lesen</b> und als Datei speichern. Das ganze Log zu lesen dauert etwa 1&nbsp;s pro Eintrag. Ältere Klimaanlagen: nur Rohdaten. Combi ab 2018 mit Software 1.x: noch nicht unterstützt.',
     elRead: 'Fehlerspeicher lesen', elSave: 'Als Datei speichern', elClear: 'Löschen (nach Reparatur)',
     elNr: 'Nr.', elCode: 'Fehler', elHours: 'Betriebsstunden', elValues: 'Werte zum Zeitpunkt des Fehlers', elRaw: 'Rohdaten', elRawOnly: 'Aufbau unbekannt – nur Rohdaten', elNone: 'Für dieses Gerät ist kein Fehlerspeicher bekannt.',
     elNotRead: 'noch nicht gelesen', elEmpty: 'keine belegten Einträge', elReading: 'Lese… {p} %', elClearing: 'Lösche… {p} %',
@@ -242,11 +244,17 @@ const T = {
     elConfirm2: 'Wirklich löschen? Das lässt sich nicht rückgängig machen.',
     log_errlog_read: 'Fehlerspeicher gelesen: {n} Byte, {belegt} belegte Einträge', log_errlog_cleared: 'Fehlerspeicher gelöscht – zur Kontrolle neu lesen',
     log_errlog_error: 'Fehlerspeicher: {msg}',
+    dbTexts: 'Fehlertexte', dbPick: 'Datei wählen…', dbForget: 'Entfernen', dbReload: 'Neu einlesen',
+    dbOn: '{n} Texte', dbSrcFile: 'aus der gewählten Datei', dbSrcCopy: 'gespeicherte Kopie', dbSrcFolder: 'aus dem Ordner der Seite',
+    dbOff: 'keine – eigene <span class="mono">truma_db.json</span> wählen',
+    dbNote: 'Die Datei bleibt auf diesem Rechner, es wird nichts hochgeladen.', dbBad: 'Datei nicht erkannt (keine Fehlertext-Datenbank).',
+    dbConfirmForget: 'Gewählte Datei und gespeicherte Kopie aus diesem Browser entfernen?',
+    warning: 'Warnung', faultHintDb: 'Bedeutung: Fehlertexte laden (Gerät → Fehlertexte)',
   },
   en: {
     sub: 'for Truma heaters', badge: 'Unofficial · not a Truma product · beta',
     noSerial: 'This browser cannot access USB adapters. Please use <b>Chrome</b> or <b>Edge</b> on a PC (not on a phone). You can still try the simulator.',
-    howto: '<b>How it works:</b><ol><li>Connect the FTDI adapter (3.3 V) with LIN transceiver to the PC and to the heater (LIN, 12 V, ground) – see the wiring diagram below.</li><li><b>Choose the mode:</b> <b>Slave</b> = CP plus stays connected, listen only (good for a first test). <b>Master</b> = unplug the CP plus, set the master jumper, full diagnostics.</li><li>Windows: set the <b>latency timer to 1 ms</b> for the FTDI port in Device Manager.</li><li>Press <b>Connect adapter</b> and choose the port. In master mode then press <b>Unlock diagnostics</b> (Combi 2018+, VarioHeat, AquaGo, air conditioners).</li></ol>Without hardware: start a simulated device below. <b>Beta</b> – not yet tested on real hardware.',
+    howto: '<b>How it works:</b><ol><li>Connect the FTDI adapter (3.3 V) with LIN transceiver to the PC and to the heater (LIN, 12 V, ground) – see the wiring diagram below.</li><li><b>Choose the mode:</b> <b>Slave</b> = CP plus stays connected, listen only (good for a first test). <b>Master</b> = unplug the CP plus, set the master jumper, full diagnostics.</li><li>Windows: set the <b>latency timer to 1 ms</b> for the FTDI port in Device Manager.</li><li>Press <b>Connect adapter</b> and choose the port. In master mode then press <b>Unlock diagnostics</b> (Combi 2018+, VarioHeat, AquaGo, air conditioners).</li></ol>Without hardware: start a simulated device below. <b>Beta</b> – checked on a real Combi gas 2018+ with the Python tool, this online version not yet on real hardware.',
     baud: 'Baud', baud9600: '9600 – all heaters', baud19200: '19200 – CI-BUS / CP plus',
     connect: 'Connect adapter', simLabel: 'Without hardware', simStart: 'Start simulator',
     sim2018: 'Simulated: Combi gas 2018+', simAlt: 'Simulated: Combi gas before 2018', simDiesel: 'Simulated: Combi D diesel 2018+',
@@ -280,7 +288,7 @@ const T = {
     profVario: 'VarioHeat', profAqua: 'AquaGo', profAventa: 'Air conditioner Aventa (K2)', profK1K3: 'Air conditioner (K1/K3)',
     simVario: 'Simulated: VarioHeat', simAqua: 'Simulated: AquaGo', simAventa: 'Simulated: air conditioner Aventa (K2)',
     elTitle: 'Fault memory (beta)',
-    elHint: 'Past faults stored by the device – with operating hours and readings at the time of the fault. <b>Not yet tested on real hardware</b>: first only <b>read</b> and save to a file. Older air conditioners: raw data only. Combi from 2018 with software 1.x: not supported yet.',
+    elHint: 'Past faults stored by the device – with operating hours and readings at the time of the fault. Reading is checked on a real Combi gas 2018+, <b>erasing is not yet</b>: first only <b>read</b> and save to a file. Reading the whole log takes about 1&nbsp;s per entry. Older air conditioners: raw data only. Combi from 2018 with software 1.x: not supported yet.',
     elRead: 'Read fault memory', elSave: 'Save to file', elClear: 'Erase (after repair)',
     elNr: 'No.', elCode: 'Fault', elHours: 'Operating hours', elValues: 'Readings at the time of the fault', elRaw: 'Raw data', elRawOnly: 'Layout unknown – raw data only', elNone: 'No fault memory known for this device.',
     elNotRead: 'not read yet', elEmpty: 'no used entries', elReading: 'Reading… {p} %', elClearing: 'Erasing… {p} %',
@@ -289,6 +297,12 @@ const T = {
     elConfirm2: 'Really erase? This cannot be undone.',
     log_errlog_read: 'Fault memory read: {n} bytes, {belegt} used entries', log_errlog_cleared: 'Fault memory erased – read again to check',
     log_errlog_error: 'Fault memory: {msg}',
+    dbTexts: 'Fault texts', dbPick: 'Choose file…', dbForget: 'Remove', dbReload: 'Reload',
+    dbOn: '{n} texts', dbSrcFile: 'from the chosen file', dbSrcCopy: 'stored copy', dbSrcFolder: "from the page's folder",
+    dbOff: 'none – choose your own <span class="mono">truma_db.json</span>',
+    dbNote: 'The file stays on this computer, nothing is uploaded.', dbBad: 'File not recognised (not a fault text database).',
+    dbConfirmForget: 'Remove the chosen file and the stored copy from this browser?',
+    warning: 'Warning', faultHintDb: 'Meaning: load fault texts (Device → Fault texts)',
   },
 };
 let lang = localStorage.getItem('lin_lang') || (navigator.language || 'de').slice(0, 2);
@@ -305,6 +319,122 @@ function applyLang() {
   $('#sigSearch').placeholder = t('filter');
   document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('act', b.dataset.lang === lang));
   render(); renderLog();
+}
+
+// ------------------------------------------------------------------ Fehlertexte (optional, eigene lokale Datei)
+// Die Texte gehören dem Hersteller und liegen NICHT im Repo. Wer eine eigene truma_db.json hat, wählt sie einmal aus;
+// der Browser merkt sich den Speicherort (File System Access) und eine Kopie (IndexedDB). Nichts wird hochgeladen.
+const DB = {
+  d: null, err: {}, quelle: '', handle: null, brauchtFreigabe: false,
+  setzen(d, quelle) {
+    if (!d || !Array.isArray(d.products) || typeof d.fid_map !== 'object') return false;
+    const err = {};
+    for (const p of d.products) {
+      const m = {};
+      for (const e of p.errors || []) if (!(e.code in m)) m[e.code] = e;
+      err[p.name] = m;
+    }
+    this.d = d; this.err = err; this.quelle = quelle;
+    return true;
+  },
+  anzahl() { return Object.values(this.err).reduce((n, m) => n + Object.keys(m).length, 0); },
+  modelle(fid, vid) {
+    if (!this.d || fid == null) return [];
+    const key = '0x' + fid.toString(16).toUpperCase().padStart(4, '0');
+    const vids = vid != null ? '0x' + vid.toString(16).toUpperCase().padStart(2, '0') : null;
+    const out = [];
+    for (const c of this.d.fid_map[key] || []) {
+      if (vids && c.vid && c.vid.toLowerCase() !== vids.toLowerCase()) continue;
+      if (!out.includes(c.model)) out.push(c.model);
+    }
+    return out;
+  },
+  text(modell, code) {
+    const e = modell && code != null ? (this.err[modell] || {})[code] : null;
+    if (!e) return null;
+    const en = lang === 'en';
+    return {
+      warnung: e.severity === 1,
+      user: (en ? e.user_en || e.user_de : e.user_de || e.user_en || '').replace(/\\n/g, ' '),
+      service: (en ? e.service_en || e.service_de : e.service_de || e.service_en || ''),
+      hints: [...(e.userhints_de || []), ...(e.servicehints_de || [])].filter(Boolean).map(h => h.replace(/\\n/g, ' ')),
+    };
+  },
+};
+function idb(op, wert) {
+  return new Promise((ok, fail) => {
+    const r = indexedDB.open('lin_diagnose', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('dateien');
+    r.onerror = () => fail(r.error);
+    r.onsuccess = () => {
+      const tx = r.result.transaction('dateien', op === 'get' ? 'readonly' : 'readwrite'), st = tx.objectStore('dateien');
+      const q = op === 'get' ? st.get(wert) : op === 'del' ? st.delete(wert) : st.put(wert[1], wert[0]);
+      q.onsuccess = () => ok(q.result); q.onerror = () => fail(q.error);
+    };
+  });
+}
+async function dbAusText(text, quelle, kopieSpeichern) {
+  let d; try { d = JSON.parse(text); } catch (e) { return false; }
+  if (!DB.setzen(d, quelle)) return false;
+  if (kopieSpeichern) { try { await idb('put', ['truma_db', text]); } catch (e) {} }
+  return true;
+}
+async function dbAusHandle(fragen) {
+  if (!DB.handle) return false;
+  let p = await DB.handle.queryPermission({mode: 'read'});
+  if (p !== 'granted' && fragen) p = await DB.handle.requestPermission({mode: 'read'});
+  if (p !== 'granted') { DB.brauchtFreigabe = true; return false; }
+  DB.brauchtFreigabe = false;
+  return dbAusText(await (await DB.handle.getFile()).text(), 'file', true);
+}
+async function dbStart() {
+  try {                                          // 1. neben der Seite (lokaler Server, Datei in docs/ – per .gitignore nie im Repo)
+    const r = await fetch('truma_db.json', {cache: 'no-store'});
+    if (r.ok && await dbAusText(await r.text(), 'folder', false)) { render(); return; }
+  } catch (e) {}
+  try { DB.handle = (await idb('get', 'truma_db_handle')) || null; } catch (e) {}
+  try { if (await dbAusHandle(false)) { render(); return; } } catch (e) {}   // 2. gewählter Speicherort
+  try {                                          // 3. gespeicherte Kopie
+    const text = await idb('get', 'truma_db');
+    if (text) await dbAusText(text, 'copy', false);
+  } catch (e) {}
+  render();
+}
+async function dbWaehlen() {
+  if (window.showOpenFilePicker) {
+    let h;
+    try { [h] = await showOpenFilePicker({types: [{description: 'truma_db.json', accept: {'application/json': ['.json']}}]}); }
+    catch (e) { return; }
+    const ok = await dbAusText(await (await h.getFile()).text(), 'file', true);
+    if (!ok) { alert(t('dbBad')); return; }
+    DB.handle = h; DB.brauchtFreigabe = false;
+    try { await idb('put', ['truma_db_handle', h]); } catch (e) {}
+    render();
+  } else $('#dbFile').click();                     // ältere Browser: nur Kopie, Speicherort wird nicht gemerkt
+}
+function dbZeile() {
+  if (!DB.d) return `<span class="muted small">${t('dbOff')}</span><br>
+    <button class="ghost small" data-db="pick">${t('dbPick')}</button><div class="muted small">${t('dbNote')}</div>`;
+  const quelle = t({file: 'dbSrcFile', copy: 'dbSrcCopy', folder: 'dbSrcFolder'}[DB.quelle]);
+  let h = `${fmt(t('dbOn'), {n: DB.anzahl().toLocaleString(lang === 'en' ? 'en-GB' : 'de-DE')})} <span class="muted small">· ${quelle}</span><br>`;
+  if (DB.quelle !== 'folder') {
+    if (DB.handle) h += `<button class="ghost small" data-db="reload">${t('dbReload')}</button> `;
+    else h += `<button class="ghost small" data-db="pick">${t('dbPick')}</button> `;
+    h += `<button class="ghost small" data-db="forget">${t('dbForget')}</button>`;
+  }
+  return h;
+}
+function modellName() {
+  const m = DB.modelle(S.fid, S.vid);
+  return m.length ? m.join(' / ') : null;
+}
+function fehlerText(code) { const m = DB.modelle(S.fid, S.vid); return m.length ? DB.text(m[0], code) : null; }
+function fehlerHtml(code, ausfuehrlich) {
+  const x = fehlerText(code);
+  if (!x) return '';
+  let h = `<div class="small">${x.warnung ? `<b>${t('warning')}:</b> ` : ''}${esc(x.user)}${x.service ? ` <span class="muted">· ${esc(x.service)}</span>` : ''}</div>`;
+  if (ausfuehrlich && x.hints.length) h += `<details><summary class="small">${lang === 'en' ? 'Hints (German)' : 'Hinweise'}</summary><ul class="small">${x.hints.map(s => `<li>${esc(s)}</li>`).join('')}</ul></details>`;
+  return h;
 }
 
 // ------------------------------------------------------------------ Sitzung
@@ -366,10 +496,12 @@ function render() {
       || `<tr><td colspan="4" class="muted">${t('noFrames')}</td></tr>`;
   } else {
   $('#d_fid').textContent = S.fid != null ? `0x${S.fid.toString(16).toUpperCase().padStart(4, '0')} / 0x${S.vid.toString(16).toUpperCase().padStart(2, '0')}` : '—';
-  $('#d_model').innerHTML = S.fid != null ? `<b>${esc(famName(S.familie))}</b>` : '—';
+  $('#d_model').innerHTML = S.fid != null ? `<b>${esc(modellName() || famName(S.familie))}</b>` : '—';
   $('#d_profile').textContent = S.fid == null ? '—' : S.profil ? (lang === 'en' ? LIN.P.profilNameEn[S.profil] : LIN.P.profile[S.profil].name) : t('noProfile');
   }
   $('#d_diag').innerHTML = !con || mode === 'slave' ? '—' : S.diag ? `<span class="dot on"></span>${t('open')}` : `<span class="dot"></span>${t('locked')}`;
+  const dbHtml = dbZeile();
+  if ($('#d_db').dataset.h !== dbHtml) { $('#d_db').innerHTML = dbHtml; $('#d_db').dataset.h = dbHtml; }
   $('#enable').disabled = !con || !S.profil || mode === 'slave';
   $('#disconnect').disabled = !con;
 
@@ -377,7 +509,7 @@ function render() {
   const byKey = Object.fromEntries(Object.values(S.live).map(s => [s.label, s]));
   $('#errors').innerHTML = !errs.length ? `<span class="muted">${con ? t('noErrors') : '—'}</span>` :
     errs.map(e => `<div class="err"><span class="code">${t('fault')} ${e.code}</span> <span class="muted">[${esc(sigName(byKey[e.signal] || {label: e.signal}))}]</span>
-      <div class="muted small" style="margin-top:4px">${t('faultHint')}</div></div>`).join('');
+      <div style="margin-top:4px">${fehlerHtml(e.code, true) || `<span class="muted small">${t(DB.d ? 'faultHint' : 'faultHintDb')}</span>`}</div></div>`).join('');
 
   renderErrlog(con);
 
@@ -409,7 +541,7 @@ function elZeile(x) {
   const details = werte ? `<span class="small">${werte}</span><details><summary>${t('elRaw')}${ort}</summary>${roh}</details>`
     : `<span class="muted small">${t('elRawOnly')}${ort}</span><br>${roh}`;
   const std = x.stunden != null ? fmtVal({value: x.stunden, unit: 'h'}) : '—';
-  return `<tr><td class="num">${x.nr}</td><td><b>${x.fehler != null ? x.fehler : '—'}</b></td><td class="num">${esc(std)}</td><td>${details}</td></tr>`;
+  return `<tr><td class="num">${x.nr}</td><td><b>${x.fehler != null ? x.fehler : '—'}</b>${x.fehler != null ? fehlerHtml(x.fehler, false) : ''}</td><td class="num">${esc(std)}</td><td>${details}</td></tr>`;
 }
 
 async function afterConnect() {
@@ -467,8 +599,28 @@ document.querySelectorAll('.modes button').forEach(b => b.onclick = () => setMod
 $('#profSel').onchange = () => { if (mode === 'slave') { S.setProfil($('#profSel').value); render(); } };
 document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { lang = b.dataset.lang; localStorage.setItem('lin_lang', lang); applyLang(); });
 
+$('#d_db').onclick = async ev => {
+  const was = ev.target.dataset && ev.target.dataset.db;
+  if (was === 'pick') await dbWaehlen();
+  else if (was === 'reload') {
+    try { if (!(await dbAusHandle(true)) && !DB.brauchtFreigabe) alert(t('dbBad')); } catch (e) { alert(e.message); }
+    render();
+  }
+  else if (was === 'forget') {
+    if (!confirm(t('dbConfirmForget'))) return;
+    try { await idb('del', 'truma_db'); await idb('del', 'truma_db_handle'); } catch (e) {}
+    DB.d = null; DB.err = {}; DB.handle = null; DB.quelle = ''; render();
+  }
+};
+$('#dbFile').onchange = async () => {
+  const f = $('#dbFile').files[0]; $('#dbFile').value = '';
+  if (f && !(await dbAusText(await f.text(), 'copy', true))) alert(t('dbBad'));
+  render();
+};
+
 if (!('serial' in navigator)) { $('#noSerial').style.display = 'block'; $('#connect').disabled = true; }
 applyLang();
+dbStart();
 </script>
 </body>
 </html>

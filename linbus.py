@@ -48,7 +48,15 @@ class SerialTransport:
     def __init__(self, port, baud=9600):
         import serial  # pyserial
         self.baud = baud
-        self.ser = serial.Serial(port, baud, timeout=0, write_timeout=0.5)
+        # DTR/RTS vor dem Öffnen aus, damit am Adapter nichts ungewollt geschaltet wird
+        self.ser = serial.Serial()
+        self.ser.port = port
+        self.ser.baudrate = baud
+        self.ser.timeout = 0
+        self.ser.write_timeout = 0.5
+        self.ser.dtr = False
+        self.ser.rts = False
+        self.ser.open()
         try:
             self.ser.set_buffer_size(rx_size=64 * 1024, tx_size=64 * 1024)
         except Exception:

@@ -76,10 +76,16 @@ class SerialTransport:
     def send_break(self):
         # Break = >=13 dominant bits. Send 0x00 at half baud -> start bit + 8 zero
         # data bits + stop give a long dominant period that the slave reads as a break.
+        # flush() kehrt zurück, sobald der Treiber das Byte hat – nicht, wenn es auf der Leitung ist. Ohne kurzes
+        # Warten schaltet die Baudrate mitten im Break um (an einer Combi 2018 mit FT232R: 2 von 30 Antworten,
+        # mit 0,5–2 ms Warten 30 von 30). Gewartet wird aktiv, weil sleep() unter Windows zu grob ist.
         base = self.baud
         self.ser.baudrate = base // 2
         self.ser.write(b'\x00')
         self.ser.flush()
+        ende = time.perf_counter() + 0.001
+        while time.perf_counter() < ende:
+            pass
         self.ser.baudrate = base
 
     def read(self, n, timeout):

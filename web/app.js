@@ -10,8 +10,8 @@ async function loadPorts(){
   if(d.sim){
     $('#simBanner').style.display='block';
     $('#mode').textContent = 'SIMULATOR';
-    for(const [v,t] of [['combi_2018_gas','Simuliert: Combi Gas ab 2018'],['combi_alt_gas','Simuliert: Combi Gas bis 2018'],['combi_2018_diesel','Simuliert: Combi D Diesel ab 2018']]){
-      const o=document.createElement('option'); o.value='sim:'+v; o.textContent=t; sel.appendChild(o);
+    for(const s of (d.sims||[])){
+      const o=document.createElement('option'); o.value='sim:'+s.id; o.textContent='Simuliert: '+s.name; sel.appendChild(o);
     }
   } else {
     $('#mode').textContent = 'HARDWARE';
@@ -77,7 +77,41 @@ async function refresh(){
     .map(s=>`<tr><td>${s.label||s.name}</td><td>${fmtVal(s)}</td><td class="num muted">${s.raw}</td></tr>`).join('');
   $('#signals').innerHTML = rows || '<tr><td colspan="3" class="muted">noch keine Werte</td></tr>';
 
+  // Fehlerspeicher
+  const el = st.errlog || {};
+  $('#elRead').disabled = !st.connected || !el.available || el.busy;
+  $('#elClear').disabled = !st.connected || !el.available || el.busy;
+  $('#elSave').disabled = !el.size || el.busy;
+  $('#elHint').textContent = !st.fid ? '' : !el.available ? 'Für dieses Gerät ist kein Fehlerspeicher bekannt.'
+    : el.busy ? `${el.op==='clear'?'Lösche':'Lese'}… ${Math.round((el.progress||0)*100)} %`
+    : el.error ? 'Fehler: '+el.error
+    : el.gelesen ? `${el.size} Byte gelesen, ${el.entries.filter(e=>!e.leer).length} von ${el.entries.length} Einträgen belegt` : '';
+  const zeig = (el.entries||[]).filter(e=>!e.leer);
+  $('#elRows').innerHTML = zeig.length ? zeig.map(elZeile).join('')
+    : `<tr><td colspan="4" class="muted">${el.gelesen ? 'keine belegten Einträge' : 'noch nicht gelesen'}</td></tr>`;
+
   $('#log').textContent = (st.log||[]).join('\n');
+}
+
+// Ein Fehlerspeicher-Eintrag: Fehler (mit Text, falls lokale Daten da sind), Betriebsstunden, Werte; Rohdaten aufklappbar
+function elZeile(e){
+  const ort = e.adresse ? ` · ${e.adresse}` : '';
+  const werte = (e.werte||[]).filter(w=>w.key!=='betriebszeit'&&w.key!=='fehler').map(w=>`${w.name}: <b>${fmtVal(w)}</b>`).join(' · ');
+  const details = werte ? `<span style="font-size:12.5px">${werte}</span><details><summary class="muted">Rohdaten${ort}</summary><span class="mono">${e.hex}</span></details>`
+    : `<span class="muted">Aufbau unbekannt – nur Rohdaten${ort}</span><br><span class="mono">${e.hex}</span>`;
+  const std = e.stunden!=null ? fmtVal({value:e.stunden, unit:'h'}) : '—';
+  const fehler = e.fehler!=null ? `<b>${e.fehler}</b>` + (e.text?`<div class="muted" style="font-size:12px">${e.text}</div>`:'') : '—';
+  return `<tr><td class="num">${e.nr}</td><td>${fehler}</td><td class="num">${std}</td><td>${details}</td></tr>`;
+}
+
+async function errlog(op){
+  if(op==='clear'){
+    if(!confirm('Fehlerspeicher LÖSCHEN?\n\nNur nach einer erfolgreichen Reparatur. Das Löschen ersetzt keine Fehlersuche und entriegelt keine aktive Störung.\n\nVorher lesen und als Datei speichern!')) return;
+    if(!confirm('Wirklich löschen? Das lässt sich nicht rückgängig machen.')) return;
+  }
+  const r = await postJSON('/api/errlog', {op, confirm: op==='clear'});
+  if(r.error) $('#elHint').textContent = 'Fehler: '+r.error;
+  refresh();
 }
 
 $('#refresh').onclick = loadPorts;
@@ -85,4 +119,7 @@ $('#connect').onclick = connect;
 $('#enable').onclick = async()=>{ await postJSON('/api/enable_diag'); refresh(); };
 $('#disconnect').onclick = async()=>{ await postJSON('/api/disconnect'); };
 $('#sigSearch').oninput = refresh;
+$('#elRead').onclick = ()=>errlog('read');
+$('#elClear').onclick = ()=>errlog('clear');
+$('#elSave').onclick = ()=>{ location.href = '/api/errlog.bin'; };
 loadPorts();

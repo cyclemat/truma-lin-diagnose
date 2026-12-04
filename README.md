@@ -8,7 +8,7 @@
   <img src="https://img.shields.io/badge/Abh%C3%A4ngigkeiten-nur%20pyserial-brightgreen" alt="Nur pyserial">
   <img src="https://img.shields.io/badge/Oberfl%C3%A4che-Browser-blueviolet" alt="Browser">
   <img src="https://img.shields.io/badge/Lizenz-PolyForm%20Noncommercial-blue" alt="Lizenz PolyForm Noncommercial">
-  <img src="https://img.shields.io/badge/Status-Beta%20%2F%20ungetestet-yellow" alt="Status">
+  <img src="https://img.shields.io/badge/Status-Beta%20%2F%20teilweise%20getestet-yellow" alt="Status">
 </p>
 
 <p align="center">
@@ -23,14 +23,19 @@
 
 ---
 
-## 🚧 Beta – alles noch nicht an echter Hardware getestet!
+## 🚧 Beta – erst an einer echten Heizung getestet
 
-**Das ganze Werkzeug ist Beta.** Es ist komplett gegen eine **byte-genaue Simulation** einer Combi getestet (Erkennung, Live-Werte,
-Fehlertexte, Freischaltung der 2018er Geräte). An einer **echten Heizung lief es noch nicht**.
+**Das ganze Werkzeug ist Beta.** Es ist komplett gegen eine **byte-genaue Simulation** getestet (Erkennung, Live-Werte,
+Fehlertexte, Freischaltung der 2018er Geräte). **Erster Test an echter Hardware (Dezember 2026):** Combi Gas ab 2018
+(Software 2.0.1) mit FTDI-Adapter (FT232R) und TJA1021-Modul, **Python-Version**:
 
-- FTDI-Timing (Break, Latency-Timer) am echten Bus ist ungeprüft.
-- **Fehlerspeicher lesen/löschen** ist rekonstruiert. Bitte zuerst **nur lesen** und
-  die Rohframes mit der Protokoll-Doku abgleichen, erst dann löschen.
+- ✅ Geräteerkennung, Live-Werte (0x21/0x22) und **Fehler-Log lesen** (Einträge mit Fehlernummer, Betriebsstunden,
+  Brennerstarts, Spannung) funktionieren.
+- ❌ **Fehlerspeicher löschen** ist am Gerät **noch nicht** geprüft. Bitte zuerst **nur lesen**, die Datei speichern und
+  den Mitschnitt aufheben – erst dann löschen.
+- ❓ Die **Online-Version** (Browser) und alle anderen Geräte sind an echter Hardware noch ungetestet.
+- Wichtig für den Master-Betrieb: gemeinsame **Masse** mit der Heizung, Transceiver mit **12 V** versorgt, SLP auf
+  High, Master-Brücke gesetzt, CP Plus abgesteckt.
 
 Wer eine Truma-Heizung und einen LIN-Adapter auf dem Tisch hat: Rückmeldungen und Mitschnitte sind sehr willkommen!
 
@@ -62,12 +67,14 @@ Oberfläche läuft im Browser.
 - 🔎 **Geräteerkennung** über die Produkt-ID (Dienst B2) → Gerätefamilie (Combi, VarioHeat, AquaGo, Aventa, Mover …)
 - 🔀 **Schalter Master / Slave** im Online-Tool: Diagnose als Master oder gefahrlos nur mitlesen, während das CP plus
   Master bleibt – mit Tabelle aller mitgelesenen Frames und Prüfsummen
-- 🔓 **Diagnose freischalten** bei Combi ab 2018 (Dienst B7) – erst danach antworten diese Geräte
+- 🔓 **Diagnose freischalten** (Dienst B7) bei Combi ab 2018, VarioHeat, AquaGo und den Klimaanlagen – erst danach
+  antworten diese Geräte mit ihren Diagnosewerten
 - 🌡️ **Live-Werte** mit Einheiten: Temperaturen, Spannungen, Gebläse, Gasventile, Flammenüberwachung, Heizstufen …
 - 🚨 **Aktive Fehler** mit Fehlernummer und Quelle (Steuerung, Brenner, Hauptplatine) – die Bedeutung steht in den
   Service-Unterlagen des Herstellers
-- 📜 **Fehlerspeicher auslesen** (Speicherdienste B9/BA)
-- 🧹 **Fehlerspeicher löschen** (BC) – nur nach erfolgreicher Reparatur, mit Bestätigung
+- 📜 **Fehlerspeicher auslesen** – frühere Fehler mit **Fehlernummer, Betriebsstunden und Messwerten** zum
+  Zeitpunkt des Fehlers (Temperaturen, Bordspannung, Brennerstarts …), Speichern als Datei
+- 🧹 **Fehlerspeicher löschen** – nur nach erfolgreicher Reparatur, mit doppelter Bestätigung
 - 📋 **Protokoll-Fenster** in der Oberfläche: was gesendet und empfangen wurde
 
 ### Unterstützte Geräte
@@ -77,7 +84,11 @@ Oberfläche läuft im Browser.
 | Combi Gas bis 2018 (ID 0x0301) | *(Beta)* | *(Beta)* – in der Simulation geprüft |
 | Combi Gas ab 2018 (ID 0x0340) | *(Beta)* | *(Beta)* – in der Simulation geprüft |
 | Combi D Diesel ab 2018 (ID 0x0320) | *(Beta)* | *(Beta)* – in der Simulation geprüft |
-| VarioHeat, AquaGo, Aventa, Mover | *(Beta)* – nur Gerätefamilie | noch nicht – Profil fehlt |
+| VarioHeat (ID 0x0620) | *(Beta)* | *(Beta)* – in der Simulation geprüft |
+| AquaGo (ID 0x0903) | *(Beta)* | *(Beta)* – in der Simulation geprüft |
+| Klimaanlage Aventa (K2, ID 0x0C00) | *(Beta)* – Adresse 0x02 | *(Beta)* – in der Simulation geprüft |
+| Klimaanlage K1/K3 (ID 0x0C07) | *(Beta)* – Adresse 0x02 | *(Beta)* – nur gegen das eigene Profil geprüft |
+| Weitere Aventa, Mover | *(Beta)* – nur Gerätefamilie | noch nicht – Profil fehlt |
 
 ---
 
@@ -162,12 +173,25 @@ Der Browser öffnet `http://127.0.0.1:8777`. Im Port-Menü ein **simuliertes Ger
    python server.py
    ```
    (Windows: Doppelklick auf **`start_hardware.bat`**)
-4. COM-Port wählen, Baud **9600**, **Verbinden & erkennen**. Bei einer Combi ab 2018 zusätzlich
-   **Diagnose freischalten**.
+4. COM-Port wählen, Baud **9600**, **Verbinden & erkennen**. Danach **Diagnose freischalten** (Combi ab 2018,
+   VarioHeat, AquaGo, Klimaanlagen).
 
 ### 📜 Fehlerspeicher
 
-Vorerst über die Kommandozeile:
+In beiden Oberflächen (online und Python) gibt es die Karte **Fehlerspeicher (Beta)**: **Lesen** zeigt jeden
+gespeicherten Fehler mit Fehlernummer, Betriebsstunden und den Messwerten zum Zeitpunkt des Fehlers (Rohdaten
+aufklappbar). **Als Datei speichern** sichert das Abbild, **Löschen (nach Reparatur)** fragt zweimal nach. Bitte zuerst
+nur lesen und die Datei aufheben.
+
+| Gerät | Weg | Einträge |
+|---|---|---|
+| Combi bis 2018, VarioHeat, AquaGo, alte Diesel-Combi | Speicherdienste (B9/BA/BC) | entschlüsselt |
+| Combi Gas/Diesel ab 2018 (Software ab 2.x) | Fehler-Log-Dienst (B2 lesen, BE löschen) | entschlüsselt, neuester zuerst |
+| Klimaanlagen mit neuer Elektronik | Fehler-Log-Dienst | entschlüsselt |
+| ältere Klimaanlagen | Speicherdienste | nur roh |
+| Combi ab 2018 mit Software 1.x | – | noch nicht unterstützt (Löschen geht dort nur über die Störungssperre – das bleibt außen vor) |
+
+Auch über die Kommandozeile:
 
 ```
 python errorlog.py read  COM5 0x0340             # Fehlerspeicher lesen
@@ -190,7 +214,10 @@ Ohne `CONFIRM` am Ende wird nichts gelöscht.
 | Fehlerspeicher lesen | `python errorlog.py read <COMx> <FID>` |
 
 `test_sim.py` prüft PID und Prüfsumme, die Profile (Bitpositionen ohne Überschneidung), Geräteerkennung, Live-Werte
-mit Einheiten, aktive Fehler und die Freischaltung – für alle drei Combi-Profile.
+mit Einheiten, aktive Fehler, die Freischaltung (auch den zweiten Versuch bei älteren AquaGo) und den eigenen Ablauf
+zum Lesen, Entschlüsseln und Löschen des Fehlerspeichers – für alle Profile, auch den Rückfall älterer
+Klimaanlagen. Die Simulation antwortet so, wie `errorlog.py` es erwartet; ob ein echtes Gerät genauso antwortet, ist
+damit **nicht** geprüft.
 
 ---
 
@@ -215,10 +242,14 @@ mit Einheiten, aktive Fehler und die Freischaltung – für alle drei Combi-Prof
 
 ## ⚠ Bekannte Einschränkungen
 
-- **Noch an keiner echten Heizung getestet** – siehe oben.
-- Fehlerspeicher nur über die Kommandozeile, noch nicht in der Oberfläche.
-- Die **Fehler-Historie** (mehrere Einträge mit Betriebsstunden und Messwerten) wird noch nicht aufgeschlüsselt.
-- Live-Werte nur für die Combi; VarioHeat, AquaGo und Aventa werden erkannt, aber noch nicht ausgelesen.
+- **Erst an einer echten Heizung getestet** (Combi Gas ab 2018, nur lesend) – siehe oben.
+- **Fehlerspeicher:** Lesen ist an der Combi Gas ab 2018 geprüft, Löschen und alle anderen Geräte nur gegen die
+  Simulation. Das komplette Log (bis 1024 Einträge) zu lesen dauert etwa 1 s pro Eintrag. Einige Werte sind
+  Rohwerte (z. B. Durchfluss und Ströme beim AquaGo, Zustände). Ältere Klimaanlagen: nur roh. Combi ab 2018 mit
+  Software 1.x: noch nicht unterstützt. Gespeicherte Abbilder echter Geräte helfen beim Prüfen.
+- Live-Werte für Combi, VarioHeat, AquaGo und die Klimaanlagen Aventa (K2) und K1/K3; weitere Aventa-Modelle und
+  Mover werden nur erkannt.
+- Viele Diagnosewerte sind Rohwerte (Zustände, Zähler) ohne Klartext.
 - Zu Fehlernummern gibt es **keine Fehlertexte** – die gehören dem Hersteller und werden nicht mitgeliefert.
 - **Aktive Störungen lassen sich nicht entriegeln** – das ist Absicht und bleibt so.
 

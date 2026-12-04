@@ -45,6 +45,9 @@
   .muted{color:var(--muted)}
   .banner{background:#1a130a;border:1px solid #5a3a12;border-radius:10px;padding:10px 12px;color:var(--orange2);font-size:12.5px}
   .search{width:100%;margin-bottom:8px}
+  button.danger{border-color:#5a2222;color:#ffb0a8} button.danger:hover{border-color:var(--red)}
+  button:disabled{opacity:.45;cursor:default}
+  .mono{font-family:ui-monospace,Consolas,monospace;font-size:12px;word-break:break-all}
 </style>
 </head>
 <body>
@@ -100,6 +103,21 @@
     <input class="search" id="sigSearch" placeholder="Wert filtern…">
     <table><thead><tr><th>Wert</th><th>Anzeige</th><th class="num">roh</th></tr></thead>
     <tbody id="signals"></tbody></table>
+  </div>
+
+  <div class="card">
+    <h2>Fehlerspeicher <span class="muted" style="text-transform:none;letter-spacing:0">(Beta)</span></h2>
+    <p class="muted" style="margin:0 0 10px;font-size:12.5px">Frühere Fehler, die das Gerät gespeichert hat – mit Betriebsstunden
+      und Messwerten zum Zeitpunkt des Fehlers. <b>Noch nicht an echter Hardware geprüft</b>: zuerst nur <b>lesen</b> und
+      die Datei speichern. Ältere Klimaanlagen: nur Rohdaten. Combi ab 2018 mit Software 1.x: noch nicht unterstützt.</p>
+    <div class="bar" style="padding:0;border:0;background:none">
+      <button class="ghost" id="elRead">Fehlerspeicher lesen</button>
+      <button class="ghost" id="elSave" disabled>Als Datei speichern</button>
+      <button class="ghost danger" id="elClear">Löschen (nach Reparatur)</button>
+      <span class="muted" id="elHint" style="align-self:center"></span>
+    </div>
+    <table style="margin-top:10px"><thead><tr><th class="num">Nr.</th><th>Fehler</th><th class="num">Betriebsstunden</th><th>Werte zum Zeitpunkt des Fehlers</th></tr></thead>
+    <tbody id="elRows"></tbody></table>
   </div>
 
   <div class="card">

@@ -8,7 +8,7 @@
   <img src="https://img.shields.io/badge/Dependencies-pyserial%20only-brightgreen" alt="pyserial only">
   <img src="https://img.shields.io/badge/UI-Browser-blueviolet" alt="Browser">
   <img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial-blue" alt="License PolyForm Noncommercial">
-  <img src="https://img.shields.io/badge/Status-Beta%20%2F%20untested-yellow" alt="Status">
+  <img src="https://img.shields.io/badge/Status-Beta%20%2F%20partly%20tested-yellow" alt="Status">
 </p>
 
 <p align="center">
@@ -23,14 +23,19 @@
 
 ---
 
-## 🚧 Beta – nothing tested on real hardware yet!
+## 🚧 Beta – tested on one real heater so far
 
-**The whole tool is beta.** It is fully tested against a **byte-accurate simulation** of a Combi (identification, live values, fault
-texts, unlocking of 2018+ units). It has **not yet run on a real heater**.
+**The whole tool is beta.** It is fully tested against a **byte-accurate simulation** (identification, live values, fault
+texts, unlocking of 2018+ units). **First test on real hardware (December 2026):** Combi gas 2018+ (software 2.0.1)
+with an FTDI adapter (FT232R) and a TJA1021 module, **Python version**:
 
-- FTDI timing (break, latency timer) on a real bus is unverified.
-- **Reading/clearing the fault memory** is reconstructed. Please **read only** first and
-  compare the raw frames with the protocol documentation before clearing anything.
+- ✅ Identification, live values (0x21/0x22) and **reading the fault log** (entries with fault number, operating hours,
+  burner starts, voltage) work.
+- ❌ **Clearing the fault memory** is **not yet** tested on a device. Please **read only** first, save the file and
+  keep the capture – only then clear it.
+- ❓ The **online version** (browser) and all other devices are still untested on real hardware.
+- Important for master mode: common **ground** with the heater, transceiver supplied with **12 V**, SLP high, master
+  jumper set, CP Plus unplugged.
 
 If you have a Truma heater and a LIN adapter on your bench: feedback and captures are very welcome!
 
@@ -62,12 +67,14 @@ browser.
 - 🔎 **Device identification** via the product ID (service B2) → device family (Combi, VarioHeat, AquaGo, Aventa, Mover …)
 - 🔀 **Master / slave switch** in the online tool: diagnostics as master, or safely listen only while the CP plus
   stays master – with a table of all captured frames and checksums
-- 🔓 **Unlock diagnostics** on Combi 2018+ (service B7) – these units only answer afterwards
+- 🔓 **Unlock diagnostics** (service B7) on Combi 2018+, VarioHeat, AquaGo and the air conditioners – only then do
+  these units answer with their diagnostic values
 - 🌡️ **Live values** with units: temperatures, voltages, fans, gas valves, flame monitoring, heating levels …
 - 🚨 **Active faults** with fault number and source (control unit, burner, main board) – the meaning is in the
   manufacturer's service documentation
-- 📜 **Read the fault memory** (memory services B9/BA)
-- 🧹 **Clear the fault memory** (BC) – only after a successful repair, with confirmation
+- 📜 **Read the fault memory** – past faults with **fault number, operating hours and readings** at the time of the
+  fault (temperatures, supply voltage, burner starts …), saving to a file
+- 🧹 **Clear the fault memory** – only after a successful repair, with double confirmation
 - 📋 **Log window** in the UI: what was sent and received
 
 ### Supported devices
@@ -77,7 +84,11 @@ browser.
 | Combi gas before 2018 (ID 0x0301) | *(Beta)* | *(Beta)* – checked in simulation |
 | Combi gas 2018+ (ID 0x0340) | *(Beta)* | *(Beta)* – checked in simulation |
 | Combi D diesel 2018+ (ID 0x0320) | *(Beta)* | *(Beta)* – checked in simulation |
-| VarioHeat, AquaGo, Aventa, Mover | *(Beta)* – device family only | not yet – profile missing |
+| VarioHeat (ID 0x0620) | *(Beta)* | *(Beta)* – checked in simulation |
+| AquaGo (ID 0x0903) | *(Beta)* | *(Beta)* – checked in simulation |
+| Air conditioner Aventa (K2, ID 0x0C00) | *(Beta)* – address 0x02 | *(Beta)* – checked in simulation |
+| Air conditioner K1/K3 (ID 0x0C07) | *(Beta)* – address 0x02 | *(Beta)* – only checked against its own profile |
+| Other Aventa, Mover | *(Beta)* – device family only | not yet – profile missing |
 
 ---
 
@@ -165,12 +176,24 @@ sample fault.
    python server.py
    ```
    (Windows: double-click **`start_hardware.bat`**)
-4. Choose the COM port, baud **9600**, **Verbinden & erkennen**. On a Combi 2018+ also press
-   **Diagnose freischalten**.
+4. Choose the COM port, baud **9600**, **Verbinden & erkennen**. Then press **Diagnose freischalten** (Combi 2018+,
+   VarioHeat, AquaGo, air conditioners).
 
 ### 📜 Fault memory
 
-Command line only for now:
+Both UIs (online and Python) have a **Fault memory (beta)** card: **Read** shows every stored fault with fault
+number, operating hours and the readings at the time of the fault (raw data expandable). **Save to file** keeps the
+image, **Erase (after repair)** asks twice. Please read only first and keep the file.
+
+| Device | Method | Entries |
+|---|---|---|
+| Combi up to 2018, VarioHeat, AquaGo, old diesel Combi | memory services (B9/BA/BC) | decoded |
+| Combi gas/diesel from 2018 (software 2.x and later) | fault log service (B2 read, BE erase) | decoded, newest first |
+| Air conditioners with new electronics | fault log service | decoded |
+| Older air conditioners | memory services | raw only |
+| Combi from 2018 with software 1.x | – | not supported yet (erasing there only works through the lockout protection – which stays out of scope) |
+
+Also on the command line:
 
 ```
 python errorlog.py read  COM5 0x0340             # read the fault memory
@@ -193,7 +216,10 @@ Without `CONFIRM` at the end nothing is cleared.
 | Read fault memory | `python errorlog.py read <COMx> <FID>` |
 
 `test_sim.py` checks PID and checksum, the profiles (bit positions without overlap), device identification, live
-values with units, active faults and the unlock step – for all three Combi profiles.
+values with units, active faults, the unlock step (including the second attempt for older AquaGo units) and our own
+procedure for reading, decoding and erasing the fault memory – for all profiles, including the fallback for older
+air conditioners. The simulation answers the way `errorlog.py` expects; whether a real device answers the same way is
+**not** tested by this.
 
 ---
 
@@ -218,10 +244,14 @@ values with units, active faults and the unlock step – for all three Combi pro
 
 ## ⚠ Known limitations
 
-- **Not yet tested on a real heater** – see above.
-- Fault memory via command line only, not yet in the UI.
-- The **fault history** (several entries with operating hours and readings) is not decoded yet.
-- Live values for the Combi only; VarioHeat, AquaGo and Aventa are identified but not read yet.
+- **Tested on one real heater so far** (Combi gas 2018+, read only) – see above.
+- **Fault memory:** reading is checked on the Combi gas 2018+, clearing and all other devices only against the
+  simulation. Reading the full log (up to 1024 entries) takes about 1 s per entry. Some values are raw
+  (e.g. flow and currents on the AquaGo, states). Older air conditioners: raw only. Combi from 2018 with software 1.x:
+  not supported yet. Saved images from real devices help with checking.
+- Live values for Combi, VarioHeat, AquaGo and the air conditioners Aventa (K2) and K1/K3; other Aventa models and
+  movers are only identified.
+- Many diagnostic values are raw values (states, counters) without plain text.
 - There are **no fault texts** for fault numbers – they belong to the manufacturer and are not included.
 - **Active lockouts cannot be unlocked** – this is intentional and will stay that way.
 

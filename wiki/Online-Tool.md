@@ -6,7 +6,27 @@ geht kein USB, der Simulator läuft trotzdem). Nichts zu installieren, wie ein O
 1. Adapter anschließen – siehe [[Anschluss und RJ12-Belegung|Anschluss-und-RJ12]].
 2. **Betriebsart** wählen – siehe [[Master und Slave|Master-und-Slave]].
 3. **Adapter verbinden** → den FTDI-Anschluss wählen.
-4. Im Master-Betrieb bei einer Combi ab 2018: **Diagnose freischalten**.
+4. Im Master-Betrieb: **Diagnose freischalten** (Combi ab 2018, VarioHeat, AquaGo, Klimaanlagen). Klimaanlagen
+   antworten auf Adresse 0x02 – das Werkzeug probiert 0x01 und 0x02 selbst.
+
+## Fehlerspeicher *(Beta)*
+
+Karte **Fehlerspeicher** (nur Master-Betrieb):
+
+- **Fehlerspeicher lesen** – zeigt jeden gespeicherten Fehler mit **Fehlernummer, Betriebsstunden und den Messwerten
+  zum Zeitpunkt des Fehlers** (Temperaturen, Bordspannung, Brennerstarts …). Die Rohdaten lassen sich aufklappen.
+- **Als Datei speichern** – das ganze Abbild als `.bin`. Bitte aufheben und bei Rückmeldungen mitschicken.
+- **Löschen (nach Reparatur)** – fragt zweimal nach. Nur nach erfolgreicher Reparatur; es entriegelt keine aktive
+  Störung. Danach zur Kontrolle neu lesen.
+
+| Gerät | Einträge |
+|---|---|
+| Combi bis 2018, VarioHeat, AquaGo, alte Diesel-Combi | entschlüsselt |
+| Combi Gas/Diesel ab 2018 (Software ab 2.x), Klimaanlagen mit neuer Elektronik | entschlüsselt, neuester zuerst |
+| ältere Klimaanlagen | nur Rohdaten |
+| Combi ab 2018 mit Software 1.x | noch nicht unterstützt |
+
+An echter Hardware noch nicht geprüft – zuerst nur lesen und die Datei speichern.
 
 **Ohne Hardware:** unter „Ohne Hardware“ ein simuliertes Gerät wählen → **Simulator starten**.
 

@@ -7,6 +7,7 @@ import os, sys, json
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
 import profiles
+import sim
 
 ZIEL = os.path.join(HERE, 'docs', 'profile.js')
 
@@ -17,6 +18,13 @@ def daten():
             for f in p['frames']]) for k, p in profiles.PROFILE.items()},
         profilFuerFid={str(k): v for k, v in profiles.PROFIL_FUER_FID.items()},
         freischaltung={k: [[a, b] for a, b in v] for k, v in profiles.FREISCHALTUNG.items()},
+        freischaltungAlt={k: [[a, b] for a, b in v] for k, v in profiles.FREISCHALTUNG_ALT.items()},
+        fehlerspeicher={str(k): v for k, v in profiles.FEHLERSPEICHER.items()},
+        fehlerSatz={k: dict(endian=v['endian'], fehler=v['fehler'], felder=[list(f) for f in v['felder']])
+                    for k, v in profiles.FEHLER_SATZ.items()},
+        simBeispiele={k: [list(b) for b in sim.beispiel_eintraege(
+            next(m for m in profiles.FEHLERSPEICHER.values() if m.get('satzaufbau') == k))]
+            for k in profiles.FEHLER_SATZ},
         familien=[list(x) for x in profiles.FAMILIEN],
         namenEn=profiles.NAMEN_EN,
         familienEn=profiles.FAMILIEN_EN,

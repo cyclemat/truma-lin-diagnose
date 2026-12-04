@@ -1,21 +1,26 @@
 """Lokaler Web-Server der LIN-Diagnose für Truma-Heizungen (nur Python-Standardbibliothek).
 
 Run:
-  python server.py                 # real adapter, lists COM ports in the UI
-  python server.py --sim           # simulated 2018 Combi (no hardware needed)
-  python server.py --sim-alt       # simulated Combi gas before 2018
+  python server.py                 # echter Adapter, COM-Ports in der Oberfläche
+  python server.py --sim           # simulierte Geräte (ohne Hardware), Auswahl in der Oberfläche
 Then open http://127.0.0.1:8777
 """
-import sys, os, json, threading, webbrowser
+import sys, os, json, threading, webbrowser, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse, parse_qs
+from urllib.parse import urlparse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from controller import Session
+from controller import Session, SIM_GERAETE
 
 SESSION = Session()
-SIM_MODE = None   # None | 'combi_2018_gas' | 'combi_alt_gas' | 'combi_2018_diesel'
+SIM_MODE = None   # None | Name aus SIM_GERAETE (Vorauswahl)
+
+SIM_NAMEN = {
+    'combi_2018_gas': 'Combi Gas ab 2018', 'combi_alt_gas': 'Combi Gas bis 2018',
+    'combi_2018_diesel': 'Combi D Diesel ab 2018', 'varioheat': 'VarioHeat', 'aquago': 'AquaGo',
+    'aventa_k2': 'Klimaanlage Aventa (K2)',
+}
 
 def list_ports():
     try:
@@ -25,7 +30,7 @@ def list_ports():
         return []
 
 class Handler(BaseHTTPRequestHandler):
-    def _send(self, code, body, ctype='application/json'):
+    def _send(self, code, body, ctype='application/json', extra=None):
         if isinstance(body, (dict, list)):
             body = json.dumps(body, ensure_ascii=False).encode('utf-8')
         elif isinstance(body, str):
@@ -33,6 +38,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header('Content-Type', ctype + ('; charset=utf-8' if 'json' in ctype or 'html' in ctype or 'javascript' in ctype else ''))
         self.send_header('Content-Length', str(len(body)))
+        for k, v in (extra or {}).items():
+            self.send_header(k, v)
         self.end_headers()
         self.wfile.write(body)
 
@@ -46,9 +53,18 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == '/app.js':
             return self._send(200, open(os.path.join(HERE, 'web', 'app.js'), encoding='utf-8').read(), 'application/javascript')
         if u.path == '/api/ports':
-            return self._send(200, dict(ports=list_ports(), sim=SIM_MODE))
+            sims = [dict(id=k, name=SIM_NAMEN.get(k, k)) for k in SIM_GERAETE] if SIM_MODE else []
+            if SIM_MODE:
+                sims.sort(key=lambda s: s['id'] != SIM_MODE)
+            return self._send(200, dict(ports=list_ports(), sim=SIM_MODE, sims=sims))
         if u.path == '/api/state':
             return self._send(200, SESSION.snapshot())
+        if u.path == '/api/errlog.bin':
+            raw = SESSION.errlog.get('raw')
+            if not raw:
+                return self._send(404, dict(error='noch nichts gelesen'))
+            name = 'fehlerspeicher-%s-%s.bin' % ((SESSION.fid and '%04X' % SESSION.fid) or 'x', time.strftime('%Y%m%d-%H%M%S'))
+            return self._send(200, raw, 'application/octet-stream', {'Content-Disposition': f'attachment; filename="{name}"'})
         return self._send(404, dict(error='not found'))
 
     def do_POST(self):
@@ -67,6 +83,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, dict(ok=ok, state=SESSION.snapshot()))
             if u.path == '/api/enable_diag':
                 SESSION.enable_diag()
+                return self._send(200, dict(ok=True))
+            if u.path == '/api/errlog':
+                SESSION.errlog_start(body.get('op', 'read'), confirm=bool(body.get('confirm')))
                 return self._send(200, dict(ok=True))
             if u.path == '/api/disconnect':
                 SESSION.stop()

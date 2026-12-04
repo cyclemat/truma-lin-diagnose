@@ -61,6 +61,9 @@
   .ok{color:var(--green)} .bad{color:var(--red)}
   .mono{font-family:ui-monospace,Consolas,monospace;font-size:12px}
   .slave-only{display:none} body.slave .slave-only{display:block} body.slave .master-only{display:none}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  button.danger{border-color:#5a2222;color:#ffb0a8} button.danger:hover:not(:disabled){border-color:var(--red)}
+  td.mono{word-break:break-all}
   footer{text-align:center;color:var(--muted);font-size:12px;padding:6px 18px 24px}
   a{color:var(--blue)}
 </style>
@@ -106,6 +109,10 @@
         <option value="combi_2018_gas" data-t="prof2018"></option>
         <option value="combi_alt_gas" data-t="profAlt"></option>
         <option value="combi_2018_diesel" data-t="profDiesel"></option>
+        <option value="varioheat" data-t="profVario"></option>
+        <option value="aquago" data-t="profAqua"></option>
+        <option value="aventa_k2" data-t="profAventa"></option>
+        <option value="aventa_k1k3" data-t="profK1K3"></option>
       </select>
     </div>
     <button class="primary" id="connect" data-t="connect"></button>
@@ -116,6 +123,9 @@
         <option value="combi_2018_gas" data-t="sim2018"></option>
         <option value="combi_alt_gas" data-t="simAlt"></option>
         <option value="combi_2018_diesel" data-t="simDiesel"></option>
+        <option value="varioheat" data-t="simVario"></option>
+        <option value="aquago" data-t="simAqua"></option>
+        <option value="aventa_k2" data-t="simAventa"></option>
       </select>
     </div>
     <button class="ghost" id="simStart" data-t="simStart"></button>
@@ -156,6 +166,19 @@
     <tbody id="signals"></tbody></table>
   </div>
 
+  <div class="card master-only">
+    <h2><span data-t="elTitle"></span></h2>
+    <p class="muted small" data-t="elHint" style="margin:0 0 10px"></p>
+    <div class="row">
+      <button class="ghost" id="elRead" data-t="elRead" disabled></button>
+      <button class="ghost" id="elSave" data-t="elSave" disabled></button>
+      <button class="ghost danger" id="elClear" data-t="elClear" disabled></button>
+      <span class="muted" id="elState"></span>
+    </div>
+    <table style="margin-top:10px"><thead><tr><th class="num" data-t="elNr"></th><th data-t="elCode"></th><th class="num" data-t="elHours"></th><th data-t="elValues"></th></tr></thead>
+    <tbody id="elRows"></tbody></table>
+  </div>
+
   <div class="card">
     <h2><span data-t="capture"></span><span class="r"><button class="ghost small" id="save" data-t="save"></button></span></h2>
     <p class="muted small" data-t="captureHint" style="margin:0 0 8px"></p>
@@ -176,7 +199,7 @@ const T = {
   de: {
     sub: 'für Truma-Heizungen', badge: 'Inoffiziell · kein Truma-Produkt · Beta',
     noSerial: 'Dieser Browser kann nicht auf USB-Adapter zugreifen. Bitte <b>Chrome</b> oder <b>Edge</b> am PC verwenden (nicht am Handy). Den Simulator kannst du trotzdem ausprobieren.',
-    howto: '<b>So geht’s:</b><ol><li>FTDI-Adapter (3,3 V) mit LIN-Transceiver an den PC und an die Heizung (LIN, 12 V, Masse) – siehe Anschlussplan unten.</li><li><b>Betriebsart wählen:</b> <b>Slave</b> = CP plus bleibt dran, nur mitlesen (gut für den ersten Test). <b>Master</b> = CP plus abklemmen, Master-Jumper setzen, volle Diagnose.</li><li>Windows: im Gerätemanager beim FTDI-Anschluss den <b>Latency-Timer auf 1 ms</b> stellen.</li><li><b>Adapter verbinden</b> drücken und den Anschluss wählen. Im Master-Betrieb bei einer Combi ab 2018 danach <b>Diagnose freischalten</b>.</li></ol>Ohne Hardware: unten ein simuliertes Gerät starten. <b>Beta</b> – an echter Hardware noch nicht getestet.',
+    howto: '<b>So geht’s:</b><ol><li>FTDI-Adapter (3,3 V) mit LIN-Transceiver an den PC und an die Heizung (LIN, 12 V, Masse) – siehe Anschlussplan unten.</li><li><b>Betriebsart wählen:</b> <b>Slave</b> = CP plus bleibt dran, nur mitlesen (gut für den ersten Test). <b>Master</b> = CP plus abklemmen, Master-Jumper setzen, volle Diagnose.</li><li>Windows: im Gerätemanager beim FTDI-Anschluss den <b>Latency-Timer auf 1 ms</b> stellen.</li><li><b>Adapter verbinden</b> drücken und den Anschluss wählen. Im Master-Betrieb danach <b>Diagnose freischalten</b> (Combi ab 2018, VarioHeat, AquaGo, Klimaanlagen).</li></ol>Ohne Hardware: unten ein simuliertes Gerät starten. <b>Beta</b> – an echter Hardware noch nicht getestet.',
     baud: 'Baud', baud9600: '9600 – alle Heizungen', baud19200: '19200 – CI-BUS / CP plus',
     connect: 'Adapter verbinden', simLabel: 'Ohne Hardware', simStart: 'Simulator starten',
     sim2018: 'Simuliert: Combi Gas ab 2018', simAlt: 'Simuliert: Combi Gas bis 2018', simDiesel: 'Simuliert: Combi D Diesel ab 2018',
@@ -206,11 +229,24 @@ const T = {
     log_connected_serial: 'Adapter geöffnet ({baud} Baud)', log_connected_sim: 'Simulator gestartet ({which})',
     log_no_answer: 'Keine Antwort auf Produkt-ID (B2)', log_detected: 'Erkannt: Geräte-ID {fid}, Variante {vid} → {fam}',
     log_unlocked: 'Diagnose-Frames freigeschaltet (B7)', log_poll_error: 'Abfrage-Fehler: {msg}',
+    log_unlock_retry: 'Keine Antwort – zweiter Versuch für ältere Geräte',
+    profVario: 'VarioHeat', profAqua: 'AquaGo', profAventa: 'Klimaanlage Aventa (K2)', profK1K3: 'Klimaanlage (K1/K3)',
+    simVario: 'Simuliert: VarioHeat', simAqua: 'Simuliert: AquaGo', simAventa: 'Simuliert: Klimaanlage Aventa (K2)',
+    elTitle: 'Fehlerspeicher (Beta)',
+    elHint: 'Frühere Fehler, die das Gerät gespeichert hat – mit Betriebsstunden und Messwerten zum Zeitpunkt des Fehlers. <b>Noch nicht an echter Hardware geprüft</b>: zuerst nur <b>lesen</b> und als Datei speichern. Ältere Klimaanlagen: nur Rohdaten. Combi ab 2018 mit Software 1.x: noch nicht unterstützt.',
+    elRead: 'Fehlerspeicher lesen', elSave: 'Als Datei speichern', elClear: 'Löschen (nach Reparatur)',
+    elNr: 'Nr.', elCode: 'Fehler', elHours: 'Betriebsstunden', elValues: 'Werte zum Zeitpunkt des Fehlers', elRaw: 'Rohdaten', elRawOnly: 'Aufbau unbekannt – nur Rohdaten', elNone: 'Für dieses Gerät ist kein Fehlerspeicher bekannt.',
+    elNotRead: 'noch nicht gelesen', elEmpty: 'keine belegten Einträge', elReading: 'Lese… {p} %', elClearing: 'Lösche… {p} %',
+    elDone: '{n} Byte gelesen, {b} von {a} Einträgen belegt', elErr: 'Fehler: {msg}',
+    elConfirm1: 'Fehlerspeicher LÖSCHEN?\n\nNur nach einer erfolgreichen Reparatur. Das Löschen ersetzt keine Fehlersuche und entriegelt keine aktive Störung.\n\nVorher lesen und als Datei speichern!',
+    elConfirm2: 'Wirklich löschen? Das lässt sich nicht rückgängig machen.',
+    log_errlog_read: 'Fehlerspeicher gelesen: {n} Byte, {belegt} belegte Einträge', log_errlog_cleared: 'Fehlerspeicher gelöscht – zur Kontrolle neu lesen',
+    log_errlog_error: 'Fehlerspeicher: {msg}',
   },
   en: {
     sub: 'for Truma heaters', badge: 'Unofficial · not a Truma product · beta',
     noSerial: 'This browser cannot access USB adapters. Please use <b>Chrome</b> or <b>Edge</b> on a PC (not on a phone). You can still try the simulator.',
-    howto: '<b>How it works:</b><ol><li>Connect the FTDI adapter (3.3 V) with LIN transceiver to the PC and to the heater (LIN, 12 V, ground) – see the wiring diagram below.</li><li><b>Choose the mode:</b> <b>Slave</b> = CP plus stays connected, listen only (good for a first test). <b>Master</b> = unplug the CP plus, set the master jumper, full diagnostics.</li><li>Windows: set the <b>latency timer to 1 ms</b> for the FTDI port in Device Manager.</li><li>Press <b>Connect adapter</b> and choose the port. In master mode on a Combi 2018+ then press <b>Unlock diagnostics</b>.</li></ol>Without hardware: start a simulated device below. <b>Beta</b> – not yet tested on real hardware.',
+    howto: '<b>How it works:</b><ol><li>Connect the FTDI adapter (3.3 V) with LIN transceiver to the PC and to the heater (LIN, 12 V, ground) – see the wiring diagram below.</li><li><b>Choose the mode:</b> <b>Slave</b> = CP plus stays connected, listen only (good for a first test). <b>Master</b> = unplug the CP plus, set the master jumper, full diagnostics.</li><li>Windows: set the <b>latency timer to 1 ms</b> for the FTDI port in Device Manager.</li><li>Press <b>Connect adapter</b> and choose the port. In master mode then press <b>Unlock diagnostics</b> (Combi 2018+, VarioHeat, AquaGo, air conditioners).</li></ol>Without hardware: start a simulated device below. <b>Beta</b> – not yet tested on real hardware.',
     baud: 'Baud', baud9600: '9600 – all heaters', baud19200: '19200 – CI-BUS / CP plus',
     connect: 'Connect adapter', simLabel: 'Without hardware', simStart: 'Start simulator',
     sim2018: 'Simulated: Combi gas 2018+', simAlt: 'Simulated: Combi gas before 2018', simDiesel: 'Simulated: Combi D diesel 2018+',
@@ -240,6 +276,19 @@ const T = {
     log_connected_serial: 'Adapter opened ({baud} baud)', log_connected_sim: 'Simulator started ({which})',
     log_no_answer: 'No answer to product ID (B2)', log_detected: 'Detected: device ID {fid}, variant {vid} → {fam}',
     log_unlocked: 'Diagnostic frames unlocked (B7)', log_poll_error: 'Polling error: {msg}',
+    log_unlock_retry: 'No answer – second attempt for older devices',
+    profVario: 'VarioHeat', profAqua: 'AquaGo', profAventa: 'Air conditioner Aventa (K2)', profK1K3: 'Air conditioner (K1/K3)',
+    simVario: 'Simulated: VarioHeat', simAqua: 'Simulated: AquaGo', simAventa: 'Simulated: air conditioner Aventa (K2)',
+    elTitle: 'Fault memory (beta)',
+    elHint: 'Past faults stored by the device – with operating hours and readings at the time of the fault. <b>Not yet tested on real hardware</b>: first only <b>read</b> and save to a file. Older air conditioners: raw data only. Combi from 2018 with software 1.x: not supported yet.',
+    elRead: 'Read fault memory', elSave: 'Save to file', elClear: 'Erase (after repair)',
+    elNr: 'No.', elCode: 'Fault', elHours: 'Operating hours', elValues: 'Readings at the time of the fault', elRaw: 'Raw data', elRawOnly: 'Layout unknown – raw data only', elNone: 'No fault memory known for this device.',
+    elNotRead: 'not read yet', elEmpty: 'no used entries', elReading: 'Reading… {p} %', elClearing: 'Erasing… {p} %',
+    elDone: '{n} bytes read, {b} of {a} entries used', elErr: 'Error: {msg}',
+    elConfirm1: 'ERASE the fault memory?\n\nOnly after a successful repair. Erasing does not replace troubleshooting and does not unlock an active lockout.\n\nRead and save it to a file first!',
+    elConfirm2: 'Really erase? This cannot be undone.',
+    log_errlog_read: 'Fault memory read: {n} bytes, {belegt} used entries', log_errlog_cleared: 'Fault memory erased – read again to check',
+    log_errlog_error: 'Fault memory: {msg}',
   },
 };
 let lang = localStorage.getItem('lin_lang') || (navigator.language || 'de').slice(0, 2);
@@ -330,11 +379,37 @@ function render() {
     errs.map(e => `<div class="err"><span class="code">${t('fault')} ${e.code}</span> <span class="muted">[${esc(sigName(byKey[e.signal] || {label: e.signal}))}]</span>
       <div class="muted small" style="margin-top:4px">${t('faultHint')}</div></div>`).join('');
 
+  renderErrlog(con);
+
   const q = ($('#sigSearch').value || '').toLowerCase();
   const rows = Object.values(S.live).sort((a, b) => a.order - b.order)
     .filter(s => !q || sigName(s).toLowerCase().includes(q))
     .map(s => `<tr><td>${esc(sigName(s))}</td><td>${esc(fmtVal(s))}</td><td class="num muted">${s.raw}</td></tr>`).join('');
   $('#signals').innerHTML = rows || `<tr><td colspan="3" class="muted">${t('noValues')}</td></tr>`;
+}
+
+function renderErrlog(con) {
+  if (mode === 'slave') return;
+  const e = S.errlog, mem = S.mem, pct = Math.round((e.progress || 0) * 100);
+  $('#elRead').disabled = !con || !mem || e.busy;
+  $('#elClear').disabled = !con || !mem || e.busy;
+  $('#elSave').disabled = !e.raw || !e.raw.length || e.busy;
+  const belegt = e.entries.filter(x => !x.leer);
+  $('#elState').textContent = S.fid == null ? '' : !mem ? t('elNone') : e.busy ? fmt(t(e.op === 'clear' ? 'elClearing' : 'elReading'), {p: pct})
+    : e.error ? fmt(t('elErr'), {msg: e.error}) : e.gelesen ? fmt(t('elDone'), {n: e.raw.length, b: belegt.length, a: e.entries.length}) : '';
+  $('#elRows').innerHTML = belegt.length ? belegt.map(elZeile).join('')
+    : `<tr><td colspan="4" class="muted">${t(e.gelesen ? 'elEmpty' : 'elNotRead')}</td></tr>`;
+}
+// Ein Fehlerspeicher-Eintrag: Fehler, Betriebsstunden, Werte zum Zeitpunkt; Rohdaten aufklappbar
+function elZeile(x) {
+  const ort = x.adresse != null ? ` · 0x${x.adresse.toString(16).toUpperCase().padStart(4, '0')}` : '';
+  const roh = `<span class="mono">${LIN.hex(x.daten)}</span>`;
+  const werte = x.werte.filter(w => w.key !== 'betriebszeit' && w.key !== 'fehler')
+    .map(w => `${esc(lang === 'en' ? (LIN.P.namenEn[w.key] || w.name) : w.name)}: <b>${esc(fmtVal(w))}</b>`).join(' · ');
+  const details = werte ? `<span class="small">${werte}</span><details><summary>${t('elRaw')}${ort}</summary>${roh}</details>`
+    : `<span class="muted small">${t('elRawOnly')}${ort}</span><br>${roh}`;
+  const std = x.stunden != null ? fmtVal({value: x.stunden, unit: 'h'}) : '—';
+  return `<tr><td class="num">${x.nr}</td><td><b>${x.fehler != null ? x.fehler : '—'}</b></td><td class="num">${esc(std)}</td><td>${details}</td></tr>`;
 }
 
 async function afterConnect() {
@@ -366,6 +441,18 @@ $('#simStart').onclick = async () => {
 $('#enable').onclick = async () => { await S.enableDiag(); $('#hint').textContent = t('hUnlocked'); render(); };
 $('#disconnect').onclick = async () => { await S.disconnect(); $('#hint').textContent = ''; render(); };
 $('#sigSearch').oninput = render;
+$('#elRead').onclick = async () => { await S.errlogRun('read'); render(); };
+$('#elClear').onclick = async () => {
+  if (!confirm(t('elConfirm1')) || !confirm(t('elConfirm2'))) return;
+  await S.errlogRun('clear', true); render();
+};
+$('#elSave').onclick = () => {
+  const blob = new Blob([new Uint8Array(S.errlog.raw)], {type: 'application/octet-stream'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `fehlerspeicher-${S.fid.toString(16).padStart(4, '0')}-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.bin`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
 $('#save').onclick = () => {
   const head = [`LIN Diagnose – Mitschnitt ${new Date().toISOString()}`,
     `Geräte-ID: ${S.fid != null ? '0x' + S.fid.toString(16) : '-'}  Variante: ${S.vid != null ? '0x' + S.vid.toString(16) : '-'}  Profil: ${S.profil || '-'}`, ''];

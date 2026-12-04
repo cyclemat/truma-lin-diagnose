@@ -16,11 +16,60 @@
       await s.enableDiag(); await s.pollOnce();
       const n = Object.keys(s.live).length;
       check(which + ' Live-Werte ' + n, n > 5);
-      out.push('   ' + s.familie + ' | Wasser ' + s.live.wasser_ist.value + ' ' + s.live.wasser_ist.unit + ' | Spannung ' + s.live.bordspannung.value + ' | Fehler ' + JSON.stringify(s.errors()));
+      const diag = s.decoder.profil.frames.filter(f => f.diag);
+      check(which + ' Diagnose-Frames antworten', diag.every(f => f.sig.some(x => x[0] in s.live)));
+      out.push('   ' + s.familie + ' | Adresse 0x0' + s.nad + ' | ' + n + ' Werte | Fehler ' + JSON.stringify(s.errors()));
       check(which + ' Mitschnitt', s.mitschnitt.length > 5);
     }
     const s2 = new LIN.Session(() => {}); await s2.connectSim('combi_2018_gas'); await s2.detect(); await s2.pollOnce();
     check('2018 ohne Freischaltung keine Diagnosewerte', !('fehler_hauptplatine' in s2.live));
+    // wie an der echten Combi: keine Antwort auf Platzhalter, nur auf Hersteller + eigene Geräte-ID
+    const s4 = new LIN.Session(() => {}); await s4.connectSim('combi_2018_gas');
+    s4.sim = new LIN.SimGeraet('combi_2018_gas', 0x0340, 0x2B, 0x01, true, false);
+    s4.transport = new LIN.SimTransport(s4.sim); s4.master = new LIN.Master(s4.transport);
+    check('Erkennung ohne Platzhalter-Antwort (echte Combi)', await s4.detect() && s4.fid === 0x0340 && s4.vid === 0x2B);
+    const s3 = new LIN.Session(() => {}); await s3.connectSim('aventa_k2'); await s3.detect();
+    check('Aventa: Adresse 0x02', s3.nad === 0x02 && s3.fid === 0x0C00);
+
+    // ---- Fehlerspeicher (eigener Ablauf gegen die Simulation)
+    // gleiche Erwartungen wie test_sim.py (Beispiel-Einträge aus sim.SIM_FEHLER, über profile.js)
+    const erwartet = {combi_alt_gas: [21, 34, 1234.5], combi_2018_gas: [301, 517, 2045.5], combi_2018_diesel: [402, 521, 410.5],
+                      varioheat: [12, 5, 356.5], aquago: [27, 9, 145.25], aventa_k2: [21, 7, 95.5]};
+    for (const [which, [f1, f2, std]] of Object.entries(erwartet)) {
+      const e = new LIN.Session(() => {}); await e.connectSim(which); await e.detect(); e.start();
+      await e.errlogRun('read');
+      const belegt = e.errlog.entries.filter(x => !x.leer);
+      check(which + ': Fehlerspeicher gelesen (' + e.mem.art + '), 2 belegt', !e.errlog.error && e.errlog.gelesen && belegt.length === 2);
+      check(which + ': Fehler ' + f1 + '/' + f2 + ', ' + std + ' h', belegt.length === 2 && belegt[0].fehler === f1 && belegt[1].fehler === f2 && belegt[0].stunden === std);
+      check(which + ': Werte entschlüsselt', belegt.length && belegt[0].werte.length > 5 && belegt[0].werte.every(w => typeof w.value === 'number' && isFinite(w.value)));
+      let abgelehnt = false; try { await e.errlogRun('clear'); } catch (x) { abgelehnt = true; }
+      check(which + ': Löschen ohne Bestätigung abgelehnt', abgelehnt);
+      await e.errlogRun('clear', true); await e.errlogRun('read');
+      check(which + ': nach Löschen leer', !e.errlog.error && e.errlog.gelesen && e.errlog.entries.every(x => x.leer));
+      await e.disconnect();
+    }
+    // gleiche Entschlüsselung wie Python: ein Satz Combi ab 2018
+    const ds = LIN.dekodiere(LIN.P.simBeispiele.combi_2018[0], 'combi_2018'), dw = Object.fromEntries(ds.werte.map(w => [w.key, w.value]));
+    check('Combi 2018: Raum 15,5 °C, Bordspannung 12,71 V, 18342 Brennerstarts', dw.raum_ist === 15.5 && dw.bordspannung === 12.71 && dw.brennerstarts === 18342);
+    const dk = Object.fromEntries(LIN.dekodiere(LIN.P.simBeispiele.klima[0], 'klima').werte.map(w => [w.key, w.value]));
+    check('Klima: Raum 26,85 °C, Vereisung −2,15 °C', dk.raum_ist === 26.85 && dk.temp_vereisung === -2.15);
+    const da = Object.fromEntries(LIN.dekodiere(LIN.P.simBeispiele.aquago[0], 'aquago').werte.map(w => [w.key, w.value]));
+    check('AquaGo (Big Endian): Auslauf 58 °C, Leistung 100 %', da.wasser_aus === 58 && da.heizleistung_pz === 100);
+    // Teil-Eintrag wie an echter Combi 2018 gesehen: ab Byte 48 nur 0xFF -> diese Felder fehlen
+    const teil = LIN.P.simBeispiele.combi_2018[0].map((b, i) => i >= 48 ? 0xFF : b);
+    const dtk = new Set(LIN.dekodiere(teil, 'combi_2018').werte.map(w => w.key));
+    check('Teil-Eintrag: Felder aus dem FF-Bereich fehlen', !dtk.has('bordspannung') && !dtk.has('raum_ist') && dtk.has('betriebszeit'));
+    // Klimaanlage mit älterer Software: kein Log-Dienst -> Speicher-Layout, roh
+    const gk = new LIN.SimGeraet('aventa_k2', 0x0C00, 0x01, 0x02, false); gk.fuelleBeispiele();
+    const mk = new LIN.Master(new LIN.SimTransport(gk));
+    const rk = await mk.exklusiv(m => m._fsLesen(0x02, 0x0C00, LIN.P.fehlerspeicher['3072'], null, 0));
+    const ek = LIN.eintraege(rk.raw, rk.mem).filter(x => !x.leer);
+    check('Klima alt: Ersatz-Layout 442 Byte, 2 Einträge roh', rk.raw.length === 442 && ek.length === 2 && ek[0].fehler === null);
+    // Combi ab 2018 mit Software 1.x: klare Meldung
+    const g6 = new LIN.SimGeraet('combi_2018_gas', 0x0340, 0x2B, 0x01, false);
+    const m6 = new LIN.Master(new LIN.SimTransport(g6));
+    let meldung = ''; try { await m6.exklusiv(m => m._fsLesen(0x01, 0x0340, LIN.P.fehlerspeicher['832'], null, 0)); } catch (x) { meldung = x.message; }
+    check('Combi 2018 SW 1.x: „noch nicht unterstützt“', meldung.includes('nicht unterstützt'));
 
     // ---- Mitlesen (Slave)
     const got = []; const sn = new LIN.Sniffer((id, p, body) => got.push([id, body]));

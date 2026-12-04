@@ -102,6 +102,12 @@ for which in ('combi_alt_gas', 'combi_2018_gas', 'combi_2018_diesel'):
     check(f'Sitzung {which}: Live-Werte', len(snap['live']) > 5)
     print('   ', snap['model'], '|', len(snap['live']), 'Werte | Fehler:', [(e['signal'], e['code']) for e in snap['errors']])
 
+# =========================================================== Online-Version: Profile aktuell?
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tools'))
+import export_profile
+check('docs/profile.js passt zu profiles.py (sonst: python tools/export_profile.py)',
+      open(export_profile.ZIEL, encoding='utf-8').read() == export_profile.text())
+
 # =========================================================== optional: lokale Truma-Daten
 lokal = GeraeteDB()
 if lokal.lokal:

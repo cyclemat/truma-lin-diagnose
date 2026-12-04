@@ -71,6 +71,7 @@ class SimTransport:
 
     def send_break(self):
         self._reset_frame()
+        self.rx.append(0x00)           # Echo des Breaks (am echten Bus: 0x00 mit Rahmenfehler)
         self.state = 'header'
 
     def write(self, b):

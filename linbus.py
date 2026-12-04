@@ -127,21 +127,33 @@ class LinMaster:
         n = 2 + len(data) + 1
         self.t.read(n, timeout=0.05 + n * self.byte_time * 3)
 
+    def _read_after_header(self, pid, need, timeout):
+        """Liest, bis nach dem Header-Echo (0x55, PID) `need` Bytes da sind.
+        Ein Echo des Breaks davor (0x00 / Rahmenfehler) wird übersprungen."""
+        raw = bytearray()
+        end = time.time() + timeout
+        while True:
+            i = raw.find(bytes([0x55, pid]))
+            if i >= 0 and len(raw) - i - 2 >= need:
+                return bytes(raw[i + 2:i + 2 + need])
+            rest = end - time.time()
+            if rest <= 0:
+                break
+            c = self.t.read(1, timeout=rest)
+            if not c:
+                break
+            raw += c
+        i = raw.find(bytes([0x55, pid]))
+        return bytes(raw[i + 2:]) if i >= 0 else b''
+
     def request_frame(self, fid, length, timeout=0.1):
         """Master sends header only, slave answers; returns Frame or None on timeout."""
         pid = self._header(fid)
-        want = 2 + length + 1  # echo of header + slave's data + checksum
-        raw = self.t.read(want, timeout=timeout + want * self.byte_time * 3)
-        # strip the 2-byte header echo (0x55, pid) if present
-        i = 0
-        if len(raw) >= 2 and raw[0] == 0x55 and raw[1] == pid:
-            i = 2
-        payload = raw[i:]
+        payload = self._read_after_header(pid, length + 1, timeout + (length + 4) * self.byte_time * 3)
         if len(payload) < length + 1:
             return None
         data = payload[:length]
-        cs = payload[length]
-        ok = cs == lin_checksum(data, pid if self.enhanced else None)
+        ok = payload[length] == lin_checksum(data, pid if self.enhanced else None)
         return Frame(fid, data, ok)
 
     # ---- diagnostic transport (MasterReq 0x3C / SlaveResp 0x3D), classic checksum
@@ -157,7 +169,7 @@ class LinMaster:
         self.t.write(bytes([0x55, pid]))
         cs = lin_checksum(eight, None)   # diagnostic frames use classic checksum
         self.t.write(eight + bytes([cs]))
-        self.t.read(11, timeout=0.05 + 11 * self.byte_time * 3)
+        self._read_after_header(pid, 9, 0.05 + 12 * self.byte_time * 3)   # eigenes Echo abholen
 
     def _diag_recv(self, timeout=0.2):
         f = self.request_frame_classic(self.SRF, 8, timeout=timeout)
@@ -165,10 +177,7 @@ class LinMaster:
 
     def request_frame_classic(self, fid, length, timeout=0.2):
         pid = self._header(fid)
-        want = 2 + length + 1
-        raw = self.t.read(want, timeout=timeout + want * self.byte_time * 3)
-        i = 2 if (len(raw) >= 2 and raw[0] == 0x55 and raw[1] == pid) else 0
-        payload = raw[i:]
+        payload = self._read_after_header(pid, length + 1, timeout + (length + 4) * self.byte_time * 3)
         if len(payload) < length + 1:
             return None
         data = payload[:length]

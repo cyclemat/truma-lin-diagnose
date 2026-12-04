@@ -102,7 +102,15 @@ PC ── USB ── FTDI (3,3 V TTL) ── TX/RX ── LIN-Transceiver ──
 
 ## 📦 Installation und Start
 
-### 🧪 Ohne Hardware ausprobieren
+### 🌐 Online im Browser – ohne Installation *(Beta)*
+
+Wie ein Online-Flasher: Seite in **Chrome oder Edge am PC** öffnen, **Adapter verbinden** drücken, Anschluss wählen –
+fertig. Kein Python, nichts zu installieren. Ohne Adapter lässt sich dort auch der Simulator starten.
+Mit **Mitschnitt speichern** lädst du alle Frames als Textdatei herunter.
+
+➡️ Link folgt, sobald die Seite auf GitHub Pages liegt (Ordner `docs/`).
+
+### 🧪 Ohne Hardware ausprobieren (Python)
 
 ```
 python server.py --sim
@@ -144,6 +152,8 @@ Ohne `CONFIRM` am Ende wird nichts gelöscht.
 | Simulator starten | `python server.py --sim` |
 | Mit Hardware starten | `python server.py` |
 | Tests gegen die Simulation | `python test_sim.py` |
+| Online-Profile neu erzeugen (nach Änderung an `profiles.py`) | `python tools/export_profile.py` |
+| Tests der Online-Version | `tools/test_web.html` in Chrome öffnen |
 | Fehlerspeicher lesen | `python errorlog.py read <COMx> <FID>` |
 
 `test_sim.py` prüft PID und Prüfsumme, die Profile (Bitpositionen ohne Überschneidung), Geräteerkennung, Live-Werte
@@ -164,7 +174,9 @@ mit Einheiten, aktive Fehler und die Freischaltung – für alle drei Combi-Prof
 | `errorlog.py` | Fehlerspeicher lesen/löschen |
 | `sim.py` | Simuliertes Gerät zum Testen ohne Hardware |
 | `test_sim.py` | Tests gegen die Simulation |
-| `web/` | Oberfläche im Browser |
+| `web/` | Oberfläche für die Python-Version |
+| `docs/` | Online-Version (Web Serial, läuft komplett im Browser) |
+| `tools/` | Profil-Export für die Online-Version, Browser-Test |
 
 ---
 

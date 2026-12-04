@@ -15,10 +15,10 @@ SIM_GERAETE = {
         raum_ist=505, wasser_ist=700, bordspannung=128, fehler_uc3=17)),
     'combi_2018_gas': ('combi_2018_gas', 0x0340, 0x2B, dict(
         raum_ist=2930, wasser_ist=3130, bordspannung=132, fehler_hauptplatine=301,
-        flammenspannung=0, brennluft_ist=0)),
+        ats_temp=2980, cats_temp=2950, bordspannung_brenner=131)),
     'combi_2018_diesel': ('combi_2018_diesel', 0x0320, 0x23, dict(
         raum_ist=2930, wasser_ist=3130, bordspannung=126, fehler_hauptplatine=0,
-        heizleistung=2000, luftdruck=1013)),
+        heizleistung=2000, luftdruck=1013, ats_temp=2980, brenner_temp=2950, bordspannung_brenner=125)),
 }
 
 

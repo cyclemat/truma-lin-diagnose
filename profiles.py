@@ -210,18 +210,24 @@ FREISCHALTUNG = {
     ],
 }
 
-# Geräte-ID -> Gerätefamilie (eigene, allgemeine Bezeichnung)
+# Geräte-ID -> Gerätefamilie (eigene, allgemeine Bezeichnung): (von, bis, name)
+FAMILIEN = [
+    (0x0301, 0x0301, 'Combi Gas (bis 2018)'),
+    (0x0310, 0x0310, 'Combi D Diesel (bis 2018)'),
+    (0x0320, 0x0320, 'Combi D Diesel (ab 2018)'),
+    (0x0340, 0x0340, 'Combi Gas (ab 2018)'),
+    (0x0350, 0x0350, 'Combi (2. Generation)'),
+    (0x0600, 0x06FF, 'VarioHeat'),
+    (0x0900, 0x09FF, 'AquaGo'),
+    (0x0C00, 0x0CFF, 'Klimaanlage (Aventa)'),
+    (0x1200, 0x12FF, 'Mover'),
+    (0x2000, 0x2000, 'Bedienteil CP plus (CI-BUS)'),
+]
+
 def geraetefamilie(fid):
-    if fid in (0x0301,):          return 'Combi Gas (bis 2018)'
-    if fid in (0x0310,):          return 'Combi D Diesel (bis 2018)'
-    if fid in (0x0340,):          return 'Combi Gas (ab 2018)'
-    if fid in (0x0320,):          return 'Combi D Diesel (ab 2018)'
-    if fid in (0x0350,):          return 'Combi (2. Generation)'
-    if 0x0600 <= fid <= 0x06FF:   return 'VarioHeat'
-    if 0x0900 <= fid <= 0x09FF:   return 'AquaGo'
-    if 0x0C00 <= fid <= 0x0CFF:   return 'Klimaanlage (Aventa)'
-    if 0x1200 <= fid <= 0x12FF:   return 'Mover'
-    if fid == 0x2000:             return 'Bedienteil CP plus (CI-BUS)'
+    for von, bis, name in FAMILIEN:
+        if von <= fid <= bis:
+            return name
     return None
 
 # Fehlerspeicher je Geräte-ID: Speichertyp, Startadresse, Blockgröße, Anzahl Blöcke
@@ -230,4 +236,41 @@ FEHLERSPEICHER = {
     0x0310: dict(type=1,  ba=0x0010, blocksize=64,  usedblocks=7),
     0x0340: dict(type=18, ba=0x0A00, blocksize=128, usedblocks=1024),
     0x0320: dict(type=18, ba=0x0A00, blocksize=128, usedblocks=1024),
+}
+
+# Englische Anzeigenamen (für die zweisprachige Online-Oberfläche)
+NAMEN_EN = {
+    'raum_soll': 'Room target', 'raum_ist': 'Room actual', 'eingeschaltet': 'Switched on',
+    'ueberstrom': 'Overcurrent', 'netz_230v': '230 V present', 'fenster_offen': 'Window switch',
+    'brenner_zustand': 'Burner state', 'zustand': 'Control unit state', 'fehler_uc3': 'Fault control unit (µC3)',
+    'stufe_gas_raum': 'Gas level room', 'stufe_gas_wasser': 'Gas level water',
+    'stufe_elektro_raum': 'Electric level room', 'stufe_elektro_wasser': 'Electric level water',
+    'wasser_ist': 'Water actual', 'wasser_soll': 'Water target', 'luft_ist': 'Warm air',
+    'umluft_strom': 'Circulation fan current', 'sw_haupt': 'Software major', 'sw_neben': 'Software minor',
+    'sw_korrektur': 'Software patch', 'brenner1_zustand': 'Burner µC1 state', 'fehler_uc1': 'Fault burner (µC1)',
+    'brennluft_ist': 'Combustion fan actual', 'brennluft_soll': 'Combustion fan target',
+    'brennluft_strom': 'Combustion fan current', 'brenner2_zustand': 'Burner µC2 state',
+    'fehler_uc2': 'Fault burner (µC2)', 'heizstufe_aktuell': 'Current heating level', 'bordspannung': 'Supply voltage',
+    'relaisspannung': 'Relay voltage', 'brennluft_temp': 'Combustion air temperature',
+    'stufe_brennstoff': 'Fuel power limit', 'stufe_elektro': 'Electric power limit', 'luefterstufe': 'Fan level',
+    'frostschutz': 'Frost protection', 'raumheizung': 'Room heating active', 'wasserheizung': 'Water heating active',
+    'fehleranzeige': 'Fault indicator', 'fehler_hauptplatine': 'Fault main board',
+    'fehler_hauptplatine_detail': 'Fault main board detail', 'ats_temp': 'Warm air temperature (ATS)',
+    'umluft_pwm': 'Circulation fan duty', 'brennluft_ok': 'Combustion fan', 'ventil1': 'Gas valve 1',
+    'ventil2': 'Gas valve 2', 'ventil3': 'Gas valve 3', 'zuendung': 'Ignition', 'sicherheitskreis': 'Safety circuit',
+    'fehler_brenner': 'Fault burner board', 'fehler_brenner_detail': 'Fault burner board detail',
+    'flammenspannung': 'Flame monitoring voltage', 'bordspannung_brenner': 'Supply voltage (burner)',
+    'zuendstrom': 'Ignition current', 'flamme': 'Flame detected', 'ventil1_strom': 'Gas valve 1 current',
+    'ventil2_strom': 'Gas valve 2 current', 'ventil3_strom': 'Gas valve 3 current',
+    'cats_temp': 'Combustion air temperature (CATS)', 'fehler_brenner_gruppe': 'Fault burner group',
+    'fehler_brenner_bereich': 'Fault burner section', 'heizleistung': 'Heat output', 'leistungsgrenze': 'Power limit',
+    'abgabeleistung': 'Output power', 'luftdruck': 'Air pressure', 'brenner_temp': 'Burner chamber temperature',
+    'gluehkerze': 'Glow plug duty',
+}
+
+FAMILIEN_EN = {
+    'Combi Gas (bis 2018)': 'Combi gas (before 2018)', 'Combi D Diesel (bis 2018)': 'Combi D diesel (before 2018)',
+    'Combi D Diesel (ab 2018)': 'Combi D diesel (2018+)', 'Combi Gas (ab 2018)': 'Combi gas (2018+)',
+    'Combi (2. Generation)': 'Combi (2nd generation)', 'Klimaanlage (Aventa)': 'Air conditioner (Aventa)',
+    'Bedienteil CP plus (CI-BUS)': 'CP plus control panel (CI-BUS)',
 }

@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LIN Diagnose für Truma-Heizungen – online</title>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171a21; --panel2:#1e222b; --line:#2a2f3a;
+    --fg:#e7ebf0; --muted:#9aa4b2; --orange:#ff7a1a; --orange2:#ffb062;
+    --blue:#3aa0ff; --green:#3ddc84; --red:#ff5d5d; --yellow:#ffcf4a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif}
+  header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 18px;background:linear-gradient(90deg,#1b1206,#0f1115 60%);border-bottom:1px solid var(--line)}
+  .logo{font-weight:800;font-size:19px;letter-spacing:.5px}
+  .logo .o{color:var(--orange)} .logo .s{color:#cdd6e0} .logo .t{color:var(--muted);font-weight:400;font-size:13px}
+  .pill{font-size:12px;color:var(--muted);border:1px solid var(--line);padding:2px 8px;border-radius:20px}
+  .lang{margin-left:auto;display:flex;gap:4px}
+  .lang button{padding:3px 10px;border-radius:20px;font-size:12px}
+  .lang button.act{background:var(--orange);color:#2a1400;border-color:var(--orange);font-weight:700}
+  main{max-width:1100px;margin:0 auto;padding:18px;display:grid;gap:16px}
+  .note{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--muted);font-size:13.5px}
+  .note b{color:var(--fg)} .note ol{margin:6px 0 0 18px;padding:0}
+  .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .bar .sep{width:1px;align-self:stretch;background:var(--line)}
+  label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px}
+  select,input,button{font:inherit;background:var(--panel2);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+  button{cursor:pointer}
+  button:disabled{opacity:.45;cursor:default}
+  button.primary{background:var(--orange);color:#2a1400;border-color:var(--orange);font-weight:700}
+  button.primary:hover:not(:disabled){background:var(--orange2)}
+  button.ghost:hover:not(:disabled){border-color:var(--orange)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:820px){.grid{grid-template-columns:1fr} .bar .sep{display:none} .bar>*{flex:1 1 100%} select,button{width:100%}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .card h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--orange2);display:flex;align-items:center;gap:8px}
+  .card h2 .r{margin-left:auto;text-transform:none;letter-spacing:0}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13px}
+  .kv .k{color:var(--muted)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  .err{background:#241315;border:1px solid #512;border-radius:10px;padding:10px;margin-bottom:8px}
+  .err .code{font-weight:800;color:var(--red)}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#555;margin-right:6px}
+  .dot.on{background:var(--green)}
+  .log{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--muted);max-height:220px;overflow:auto;white-space:pre-wrap}
+  .muted{color:var(--muted)}
+  .banner{background:#1a130a;border:1px solid #5a3a12;border-radius:10px;padding:10px 12px;color:var(--orange2);font-size:13px}
+  .banner.bad{background:#241315;border-color:#512;color:#ffb0a8}
+  .search{width:100%;margin-bottom:8px}
+  .small{font-size:12px}
+  footer{text-align:center;color:var(--muted);font-size:12px;padding:6px 18px 24px}
+  a{color:var(--blue)}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><span class="o">LIN</span> <span class="s">Diagnose</span> <span class="t" data-t="sub"></span></div>
+  <span class="pill" data-t="badge"></span>
+  <span class="pill"><span class="dot" id="connDot"></span><span id="connTxt"></span></span>
+  <div class="lang"><button data-lang="de">DE</button><button data-lang="en">EN</button></div>
+</header>
+<main>
+  <div id="noSerial" class="banner bad" style="display:none" data-t="noSerial"></div>
+
+  <div class="note" data-t="howto"></div>
+
+  <div class="bar">
+    <div>
+      <label data-t="baud"></label>
+      <select id="baud">
+        <option value="9600" data-t="baud9600"></option>
+        <option value="19200" data-t="baud19200"></option>
+      </select>
+    </div>
+    <button class="primary" id="connect" data-t="connect"></button>
+    <div class="sep"></div>
+    <div>
+      <label data-t="simLabel"></label>
+      <select id="simSel">
+        <option value="combi_2018_gas" data-t="sim2018"></option>
+        <option value="combi_alt_gas" data-t="simAlt"></option>
+        <option value="combi_2018_diesel" data-t="simDiesel"></option>
+      </select>
+    </div>
+    <button class="ghost" id="simStart" data-t="simStart"></button>
+    <div class="sep"></div>
+    <button class="ghost" id="enable" data-t="unlock" disabled></button>
+    <button class="ghost" id="disconnect" data-t="disconnect" disabled></button>
+    <span class="muted" id="hint" style="align-self:center"></span>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2 data-t="device"></h2>
+      <div class="kv">
+        <div class="k" data-t="status"></div><div id="d_status">—</div>
+        <div class="k" data-t="devId"></div><div id="d_fid">—</div>
+        <div class="k" data-t="family"></div><div id="d_model">—</div>
+        <div class="k" data-t="profile"></div><div id="d_profile">—</div>
+        <div class="k" data-t="diag"></div><div id="d_diag">—</div>
+      </div>
+    </div>
+    <div class="card">
+      <h2 data-t="errors"></h2>
+      <div id="errors"><span class="muted">—</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 data-t="live"></h2>
+    <input class="search" id="sigSearch">
+    <table><thead><tr><th data-t="colValue"></th><th data-t="colShow"></th><th class="num" data-t="colRaw"></th></tr></thead>
+    <tbody id="signals"></tbody></table>
+  </div>
+
+  <div class="card">
+    <h2><span data-t="capture"></span><span class="r"><button class="ghost small" id="save" data-t="save"></button></span></h2>
+    <p class="muted small" data-t="captureHint" style="margin:0 0 8px"></p>
+    <div class="log" id="log"></div>
+  </div>
+</main>
+<footer data-t="footer"></footer>
+
+<script src="profile.js"></script>
+<script src="lin.js"></script>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+
+// ------------------------------------------------------------------ Texte (DE / EN)
+const T = {
+  de: {
+    sub: 'für Truma-Heizungen', badge: 'Inoffiziell · kein Truma-Produkt · Beta',
+    noSerial: 'Dieser Browser kann nicht auf USB-Adapter zugreifen. Bitte <b>Chrome</b> oder <b>Edge</b> am PC verwenden (nicht am Handy). Den Simulator kannst du trotzdem ausprobieren.',
+    howto: '<b>So geht’s:</b><ol><li>FTDI-Adapter mit LIN-Transceiver an den PC und an die Heizung (LIN, 12 V, Masse). Der PC ist Master: Pull-up 1 kΩ + Diode nach 12 V.</li><li><b>Bedienteil (z. B. CP plus) abklemmen</b> – nur ein Master am Bus.</li><li>Windows: im Gerätemanager beim FTDI-Anschluss den <b>Latency-Timer auf 1 ms</b> stellen.</li><li><b>Adapter verbinden</b> drücken und den Anschluss wählen. Bei einer Combi ab 2018 danach <b>Diagnose freischalten</b>.</li></ol>Ohne Hardware: unten ein simuliertes Gerät starten. <b>Beta</b> – an echter Hardware noch nicht getestet.',
+    baud: 'Baud', baud9600: '9600 – alle Heizungen', baud19200: '19200 – CI-BUS / CP plus',
+    connect: 'Adapter verbinden', simLabel: 'Ohne Hardware', simStart: 'Simulator starten',
+    sim2018: 'Simuliert: Combi Gas ab 2018', simAlt: 'Simuliert: Combi Gas bis 2018', simDiesel: 'Simuliert: Combi D Diesel ab 2018',
+    unlock: 'Diagnose freischalten', disconnect: 'Trennen',
+    device: 'Gerät', status: 'Status', devId: 'Geräte-ID / Variante', family: 'Gerät', profile: 'Profil', diag: 'Diagnose',
+    errors: 'Aktive Fehler', live: 'Live-Werte', colValue: 'Wert', colShow: 'Anzeige', colRaw: 'roh', filter: 'Wert filtern…',
+    capture: 'Mitschnitt', save: 'Mitschnitt speichern',
+    captureHint: 'Alle Frames mit Uhrzeit – bitte bei Problemen oder für Rückmeldungen mitschicken.',
+    footer: 'Privates Hobbyprojekt – nicht verbunden mit Truma. Kein Truma-Produkt, kein Support durch Truma. Arbeiten an Gasanlagen nur durch Fachleute.',
+    connected: 'verbunden', notConnected: 'nicht verbunden', open: 'frei', locked: 'gesperrt',
+    noErrors: 'keine aktiven Fehler', noValues: 'noch keine Werte', fault: 'Fehler',
+    faultHint: 'Bedeutung siehe Service-Unterlagen des Herstellers', noProfile: 'kein Profil – nur Erkennung',
+    unknown: 'unbekannt', on: 'an', off: 'aus',
+    hConnecting: 'Verbinde…', hNoAnswer: 'Keine Antwort vom Gerät (B2). Verkabelung, Pull-up und Bedienteil prüfen.',
+    hConnected: 'Verbunden.', hCancel: 'Kein Anschluss gewählt.', hError: 'Fehler: ',
+    hUnlocked: 'Diagnose freigeschaltet.',
+    log_connected_serial: 'Adapter geöffnet ({baud} Baud)', log_connected_sim: 'Simulator gestartet ({which})',
+    log_no_answer: 'Keine Antwort auf Produkt-ID (B2)', log_detected: 'Erkannt: Geräte-ID {fid}, Variante {vid} → {fam}',
+    log_unlocked: 'Diagnose-Frames freigeschaltet (B7)', log_poll_error: 'Abfrage-Fehler: {msg}',
+  },
+  en: {
+    sub: 'for Truma heaters', badge: 'Unofficial · not a Truma product · beta',
+    noSerial: 'This browser cannot access USB adapters. Please use <b>Chrome</b> or <b>Edge</b> on a PC (not on a phone). You can still try the simulator.',
+    howto: '<b>How it works:</b><ol><li>Connect the FTDI adapter with LIN transceiver to the PC and to the heater (LIN, 12 V, ground). The PC is the master: pull-up 1 kΩ + diode to 12 V.</li><li><b>Disconnect the control panel (e.g. CP plus)</b> – only one master on the bus.</li><li>Windows: set the <b>latency timer to 1 ms</b> for the FTDI port in Device Manager.</li><li>Press <b>Connect adapter</b> and choose the port. On a Combi 2018+ then press <b>Unlock diagnostics</b>.</li></ol>Without hardware: start a simulated device below. <b>Beta</b> – not yet tested on real hardware.',
+    baud: 'Baud', baud9600: '9600 – all heaters', baud19200: '19200 – CI-BUS / CP plus',
+    connect: 'Connect adapter', simLabel: 'Without hardware', simStart: 'Start simulator',
+    sim2018: 'Simulated: Combi gas 2018+', simAlt: 'Simulated: Combi gas before 2018', simDiesel: 'Simulated: Combi D diesel 2018+',
+    unlock: 'Unlock diagnostics', disconnect: 'Disconnect',
+    device: 'Device', status: 'Status', devId: 'Device ID / variant', family: 'Device', profile: 'Profile', diag: 'Diagnostics',
+    errors: 'Active faults', live: 'Live values', colValue: 'Value', colShow: 'Reading', colRaw: 'raw', filter: 'Filter values…',
+    capture: 'Capture', save: 'Save capture',
+    captureHint: 'All frames with timestamps – please attach when reporting problems or feedback.',
+    footer: 'Private hobby project – not affiliated with Truma. Not a Truma product, no support by Truma. Work on gas systems by qualified persons only.',
+    connected: 'connected', notConnected: 'not connected', open: 'unlocked', locked: 'locked',
+    noErrors: 'no active faults', noValues: 'no values yet', fault: 'Fault',
+    faultHint: "meaning: see the manufacturer's service documentation", noProfile: 'no profile – identification only',
+    unknown: 'unknown', on: 'on', off: 'off',
+    hConnecting: 'Connecting…', hNoAnswer: 'No answer from the device (B2). Check wiring, pull-up and control panel.',
+    hConnected: 'Connected.', hCancel: 'No port selected.', hError: 'Error: ',
+    hUnlocked: 'Diagnostics unlocked.',
+    log_connected_serial: 'Adapter opened ({baud} baud)', log_connected_sim: 'Simulator started ({which})',
+    log_no_answer: 'No answer to product ID (B2)', log_detected: 'Detected: device ID {fid}, variant {vid} → {fam}',
+    log_unlocked: 'Diagnostic frames unlocked (B7)', log_poll_error: 'Polling error: {msg}',
+  },
+};
+let lang = localStorage.getItem('lin_lang') || (navigator.language || 'de').slice(0, 2);
+if (!T[lang]) lang = 'en';
+const t = k => T[lang][k] ?? T.de[k] ?? k;
+const fmt = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k] ?? '');
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-t]').forEach(el => {
+    const v = t(el.dataset.t);
+    if (/<[a-z]/.test(v)) el.innerHTML = v; else el.textContent = v;
+  });
+  $('#sigSearch').placeholder = t('filter');
+  document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('act', b.dataset.lang === lang));
+  render(); renderLog();
+}
+
+// ------------------------------------------------------------------ Sitzung
+const logLines = [];
+const S = new LIN.Session((ev, o = {}) => {
+  const x = {...o};
+  if ('fid' in x && x.fid != null) x.fid = '0x' + x.fid.toString(16).toUpperCase().padStart(4, '0');
+  if ('vid' in x && x.vid != null) x.vid = '0x' + x.vid.toString(16).toUpperCase().padStart(2, '0');
+  logLines.push({time: new Date().toTimeString().slice(0, 8), ev, o: x});
+  if (logLines.length > 300) logLines.splice(0, 100);
+  renderLog();
+});
+let timer = null;
+
+function famName(f) { return f ? (lang === 'en' ? (LIN.P.familienEn[f] || f) : f) : t('unknown'); }
+function sigName(s) { return lang === 'en' ? (LIN.P.namenEn[s.name] || s.label) : s.label; }
+function fmtVal(s) {
+  if (s.value === null || s.value === undefined || s.value === '') return '—';
+  if (s.value === 'an' || s.value === 'aus') return t(s.value === 'an' ? 'on' : 'off');
+  const v = typeof s.value === 'number' ? s.value.toLocaleString(lang === 'en' ? 'en-GB' : 'de-DE') : s.value;
+  return s.unit ? `${v} ${s.unit}` : `${v}`;
+}
+
+function renderLog() {
+  $('#log').textContent = logLines.map(l => {
+    const o = {...l.o, fam: famName(l.o.familie)};
+    return `${l.time}  ${fmt(t('log_' + l.ev), o)}`;
+  }).concat(S.mitschnitt.slice(-15)).join('\n');
+}
+
+function render() {
+  const con = !!S.master;
+  $('#connDot').className = 'dot' + (con ? ' on' : '');
+  $('#connTxt').textContent = con ? t('connected') : t('notConnected');
+  $('#d_status').textContent = con ? t('connected') : '—';
+  $('#d_fid').textContent = S.fid != null ? `0x${S.fid.toString(16).toUpperCase().padStart(4, '0')} / 0x${S.vid.toString(16).toUpperCase().padStart(2, '0')}` : '—';
+  $('#d_model').innerHTML = S.fid != null ? `<b>${esc(famName(S.familie))}</b>` : '—';
+  $('#d_profile').textContent = S.fid == null ? '—' : S.profil ? (lang === 'en' ? LIN.P.profilNameEn[S.profil] : LIN.P.profile[S.profil].name) : t('noProfile');
+  $('#d_diag').innerHTML = !con ? '—' : S.diag ? `<span class="dot on"></span>${t('open')}` : `<span class="dot"></span>${t('locked')}`;
+  $('#enable').disabled = !con || !S.profil;
+  $('#disconnect').disabled = !con;
+
+  const errs = S.errors();
+  const byKey = Object.fromEntries(Object.values(S.live).map(s => [s.label, s]));
+  $('#errors').innerHTML = !errs.length ? `<span class="muted">${con ? t('noErrors') : '—'}</span>` :
+    errs.map(e => `<div class="err"><span class="code">${t('fault')} ${e.code}</span> <span class="muted">[${esc(sigName(byKey[e.signal] || {label: e.signal}))}]</span>
+      <div class="muted small" style="margin-top:4px">${t('faultHint')}</div></div>`).join('');
+
+  const q = ($('#sigSearch').value || '').toLowerCase();
+  const rows = Object.values(S.live).sort((a, b) => a.order - b.order)
+    .filter(s => !q || sigName(s).toLowerCase().includes(q))
+    .map(s => `<tr><td>${esc(sigName(s))}</td><td>${esc(fmtVal(s))}</td><td class="num muted">${s.raw}</td></tr>`).join('');
+  $('#signals').innerHTML = rows || `<tr><td colspan="3" class="muted">${t('noValues')}</td></tr>`;
+}
+
+async function afterConnect() {
+  const ok = await S.detect();
+  $('#hint').textContent = ok ? t('hConnected') : t('hNoAnswer');
+  if (ok) S.start();
+  if (!timer) timer = setInterval(() => { render(); renderLog(); }, 500);
+  render();
+}
+
+$('#connect').onclick = async () => {
+  if (!('serial' in navigator)) return;
+  let port;
+  try { port = await navigator.serial.requestPort(); }
+  catch (e) { $('#hint').textContent = t('hCancel'); return; }
+  $('#hint').textContent = t('hConnecting');
+  try {
+    await S.connectSerial(port, parseInt($('#baud').value, 10));
+    await afterConnect();
+  } catch (e) { $('#hint').textContent = t('hError') + e.message; render(); }
+};
+$('#simStart').onclick = async () => {
+  await S.connectSim($('#simSel').value);
+  await afterConnect();
+};
+$('#enable').onclick = async () => { await S.enableDiag(); $('#hint').textContent = t('hUnlocked'); render(); };
+$('#disconnect').onclick = async () => { await S.disconnect(); $('#hint').textContent = ''; render(); };
+$('#sigSearch').oninput = render;
+$('#save').onclick = () => {
+  const head = [`LIN Diagnose – Mitschnitt ${new Date().toISOString()}`,
+    `Geräte-ID: ${S.fid != null ? '0x' + S.fid.toString(16) : '-'}  Variante: ${S.vid != null ? '0x' + S.vid.toString(16) : '-'}  Profil: ${S.profil || '-'}`, ''];
+  const ev = logLines.map(l => `${l.time}  ${fmt(T.de['log_' + l.ev], {...l.o, fam: l.o.familie || ''})}`);
+  const blob = new Blob([head.concat(ev, [''], S.mitschnitt).join('\n')], {type: 'text/plain'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `lin-mitschnitt-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.txt`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { lang = b.dataset.lang; localStorage.setItem('lin_lang', lang); applyLang(); });
+
+if (!('serial' in navigator)) { $('#noSerial').style.display = 'block'; $('#connect').disabled = true; }
+applyLang();
+</script>
+</body>
+</html>

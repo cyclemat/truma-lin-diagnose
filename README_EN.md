@@ -102,7 +102,15 @@ PC ── USB ── FTDI (3.3 V TTL) ── TX/RX ── LIN transceiver ──
 
 ## 📦 Installation and start
 
-### 🧪 Try it without hardware
+### 🌐 Online in the browser – no installation *(Beta)*
+
+Like an online flasher: open the page in **Chrome or Edge on a PC**, press **Connect adapter**, choose the port –
+done. No Python, nothing to install. Without an adapter you can start the simulator there.
+**Save capture** downloads all frames as a text file. The page is available in German and English.
+
+➡️ Link follows once the page is on GitHub Pages (folder `docs/`).
+
+### 🧪 Try it without hardware (Python)
 
 ```
 python server.py --sim
@@ -147,6 +155,8 @@ Without `CONFIRM` at the end nothing is cleared.
 | Start simulator | `python server.py --sim` |
 | Start with hardware | `python server.py` |
 | Tests against the simulation | `python test_sim.py` |
+| Regenerate online profiles (after changing `profiles.py`) | `python tools/export_profile.py` |
+| Tests of the online version | open `tools/test_web.html` in Chrome |
 | Read fault memory | `python errorlog.py read <COMx> <FID>` |
 
 `test_sim.py` checks PID and checksum, the profiles (bit positions without overlap), device identification, live
@@ -167,7 +177,9 @@ values with units, active faults and the unlock step – for all three Combi pro
 | `errorlog.py` | Read/clear fault memory |
 | `sim.py` | Simulated device for testing without hardware |
 | `test_sim.py` | Tests against the simulation |
-| `web/` | Browser UI |
+| `web/` | UI for the Python version |
+| `docs/` | Online version (Web Serial, runs entirely in the browser) |
+| `tools/` | Profile export for the online version, browser test |
 
 ---
 

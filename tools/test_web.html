@@ -1,0 +1,28 @@
+<!DOCTYPE html><meta charset="utf-8"><title>test</title>
+<script src="../docs/profile.js"></script><script src="../docs/lin.js"></script>
+<pre id="out">RUNNING</pre>
+<script>
+(async () => {
+  const out = []; let fail = 0;
+  const check = (n, c) => { out.push((c ? 'PASS ' : 'FAIL ') + n); if (!c) fail++; };
+  try {
+    check('pid 0x3C', LIN.pid(0x3C) === 0x3C); check('pid 0x3D', LIN.pid(0x3D) === 0x7D); check('pid 0x01', LIN.pid(0x01) === 0xC1);
+    const b = new Array(8).fill(0); LIN.setSignal(b, 12, 12, 0xABC); check('signal 12@12', LIN.getSignal(b, 12, 12) === 0xABC);
+    check('familie VarioHeat', LIN.familie(0x0620) === 'VarioHeat');
+    for (const which of Object.keys(LIN.SIM)) {
+      const s = new LIN.Session(() => {});
+      await s.connectSim(which);
+      check(which + ' erkannt', await s.detect());
+      await s.enableDiag(); await s.pollOnce();
+      const n = Object.keys(s.live).length;
+      check(which + ' Live-Werte ' + n, n > 5);
+      out.push('   ' + s.familie + ' | Wasser ' + s.live.wasser_ist.value + ' ' + s.live.wasser_ist.unit + ' | Spannung ' + s.live.bordspannung.value + ' | Fehler ' + JSON.stringify(s.errors()));
+      check(which + ' Mitschnitt', s.mitschnitt.length > 5);
+    }
+    const s2 = new LIN.Session(() => {}); await s2.connectSim('combi_2018_gas'); await s2.detect(); await s2.pollOnce();
+    check('2018 ohne Freischaltung keine Diagnosewerte', !('fehler_hauptplatine' in s2.live));
+  } catch (e) { out.push('FAIL Ausnahme: ' + e.stack); fail++; }
+  out.push(fail ? 'FAILED ' + fail : 'ALL WEB TESTS PASSED');
+  document.getElementById('out').textContent = out.join('\n');
+})();
+</script>

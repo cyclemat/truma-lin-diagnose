@@ -15,6 +15,10 @@
   <strong>🇩🇪 Deutsch</strong> · <a href="README_EN.md">🇬🇧 English</a>
 </p>
 
+<p align="center">
+  <a href="https://cyclemat.github.io/truma-lin-diagnose/"><strong>🌐 Online-Tool öffnen</strong></a> <em>(Beta)</em> – direkt im Browser, ohne Installation
+</p>
+
 > **Heizung erkennen, Live-Werte lesen, aktive Fehler anzeigen – und nach der Reparatur den Fehlerspeicher löschen.**
 
 ---
@@ -108,7 +112,7 @@ Wie ein Online-Flasher: Seite in **Chrome oder Edge am PC** öffnen, **Adapter v
 fertig. Kein Python, nichts zu installieren. Ohne Adapter lässt sich dort auch der Simulator starten.
 Mit **Mitschnitt speichern** lädst du alle Frames als Textdatei herunter.
 
-➡️ Link folgt, sobald die Seite auf GitHub Pages liegt (Ordner `docs/`).
+➡️ **[Online-Tool öffnen](https://cyclemat.github.io/truma-lin-diagnose/)** *(Beta)*
 
 ### 🧪 Ohne Hardware ausprobieren (Python)
 

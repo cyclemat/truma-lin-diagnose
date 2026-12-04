@@ -15,6 +15,10 @@
   <a href="README.md">🇩🇪 Deutsch</a> · <strong>🇬🇧 English</strong>
 </p>
 
+<p align="center">
+  <a href="https://cyclemat.github.io/truma-lin-diagnose/"><strong>🌐 Open the online tool</strong></a> <em>(Beta)</em> – right in your browser, no installation
+</p>
+
 > **Identify the heater, read live values, show active faults – and clear the fault memory after the repair.**
 
 ---
@@ -108,7 +112,7 @@ Like an online flasher: open the page in **Chrome or Edge on a PC**, press **Con
 done. No Python, nothing to install. Without an adapter you can start the simulator there.
 **Save capture** downloads all frames as a text file. The page is available in German and English.
 
-➡️ Link follows once the page is on GitHub Pages (folder `docs/`).
+➡️ **[Open the online tool](https://cyclemat.github.io/truma-lin-diagnose/)** *(Beta)*
 
 ### 🧪 Try it without hardware (Python)
 

@@ -21,6 +21,37 @@
     }
     const s2 = new LIN.Session(() => {}); await s2.connectSim('combi_2018_gas'); await s2.detect(); await s2.pollOnce();
     check('2018 ohne Freischaltung keine Diagnosewerte', !('fehler_hauptplatine' in s2.live));
+
+    // ---- Mitlesen (Slave)
+    const got = []; const sn = new LIN.Sniffer((id, p, body) => got.push([id, body]));
+    const d1 = [0x11, 0x22, 0x00], c1 = LIN.checksum(d1, LIN.pid(0x21));
+    const d2 = [0x05, 0x06], c2 = LIN.checksum(d2, LIN.pid(0x22));
+    sn.feed([-1, 0x55, LIN.pid(0x21), ...d1, c1, -1, 0x55, LIN.pid(0x22), ...d2, c2, -1, 0x55, LIN.pid(0x3C), -1, 0x55, LIN.pid(0x21)]);
+    check('Sniffer: 3 Frames mit Break-Marker', got.length === 3);
+    check('Sniffer: Datenbyte 0x00 bleibt erhalten', got[0] && got[0][0] === 0x21 && got[0][1].length === 4 && got[0][1][2] === 0x00);
+    check('Sniffer: Header ohne Antwort', got[2] && got[2][0] === 0x3C && got[2][1].length === 0);
+    const got2 = []; const sn2 = new LIN.Sniffer((id, p, body) => got2.push([id, body]));
+    sn2.feed([0x00, 0x55, LIN.pid(0x22), ...d2, c2, 0x00, 0x55, LIN.pid(0x21), ...d1, c1, 0x00, 0x55, LIN.pid(0x22)]);
+    check('Sniffer: Break als 0x00-Byte', got2.length === 2 && got2[0][1].length === 3 && got2[1][1].length === 4);
+
+    const ss = new LIN.SniffSession(() => {});
+    await ss.connectSim('combi_2018_gas');
+    await new Promise(r => setTimeout(r, 400));
+    await ss.disconnect();
+    const ok = [...ss.frames.values()].reduce((a, f) => a + f.ok, 0);
+    check('Slave-Sim: Frames mit gültiger Prüfsumme ' + ok, ok > 3);
+    check('Slave-Sim: keine falschen Prüfsummen', [...ss.frames.values()].every(f => !f.bad));
+    check('Slave-Sim: Live-Werte dekodiert', ss.live.wasser_ist && ss.live.wasser_ist.value === 40);
+    out.push('   Slave: ' + [...ss.frames.values()].map(f => '0x' + f.id.toString(16) + '×' + f.n).join(' '));
+
+    let schreib = false;
+    const fake = {open: async () => {}, setSignals: async () => {}, readable: null, close: async () => {},
+                  writable: {getWriter() { schreib = true; return {write: async () => {}, releaseLock() {}}; }}};
+    const tr = new LIN.WebSerialTransport(fake, 9600, () => {});
+    await tr.open();
+    let gesperrt = false; try { await tr.write([1]); } catch (e) { gesperrt = true; }
+    check('Slave: kein Schreibzugang geöffnet', !schreib);
+    check('Slave: Senden gesperrt', gesperrt);
   } catch (e) { out.push('FAIL Ausnahme: ' + e.stack); fail++; }
   out.push(fail ? 'FAILED ' + fail : 'ALL WEB TESTS PASSED');
   document.getElementById('out').textContent = out.join('\n');

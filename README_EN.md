@@ -60,6 +60,8 @@ browser.
 ## ✨ Features *(all beta)*
 
 - 🔎 **Device identification** via the product ID (service B2) → device family (Combi, VarioHeat, AquaGo, Aventa, Mover …)
+- 🔀 **Master / slave switch** in the online tool: diagnostics as master, or safely listen only while the CP plus
+  stays master – with a table of all captured frames and checksums
 - 🔓 **Unlock diagnostics** on Combi 2018+ (service B7) – these units only answer afterwards
 - 🌡️ **Live values** with units: temperatures, voltages, fans, gas valves, flame monitoring, heating levels …
 - 🚨 **Active faults** with fault number and source (control unit, burner, main board) – the meaning is in the
@@ -89,6 +91,33 @@ browser.
 ---
 
 ## 🔌 Wiring
+
+### Master or slave?
+
+A LIN bus has exactly **one master**: it sets the pace and polls the devices one after another. The heater is always
+a **slave** – it only answers when asked. In the vehicle the **CP plus** is normally the master. The online tool has a
+switch for this:
+
+| Mode | CP plus | Master jumper | The tool … | Use |
+|---|---|---|---|---|
+| **Slave – listen only** | stays connected (master) | **open** (INH unconnected) | sends **nothing**, only listens | first, safe wiring test |
+| **Master – diagnostics** | **unplug** | **set** (INH ↔ LIN or 1 kΩ + diode) | polls itself | device ID, diagnostic values, active faults |
+
+**Slave – listen only** (CP plus stays master):
+
+![Wiring slave](docs/bilder/lin_slave.svg)
+
+**Master – diagnostics** (CP plus unplugged):
+
+![Wiring master](docs/bilder/lin_master.svg)
+
+**RJ12 socket on the Combi:** **pin 3 = LIN**, **pin 5 = ground**, no 12 V on the socket – please measure before
+connecting *(Beta)*. Beware of reversed telephone cables: there LIN ends up on pin 4 at the other end. Details in the
+**[wiki (German): connection and RJ12 pinout](https://github.com/cyclemat/truma-lin-diagnose/wiki/Anschluss-und-RJ12)**.
+
+![RJ12 pinout](docs/bilder/rj12_truma.svg)
+
+### General
 
 ```
 PC ── USB ── FTDI (3.3 V TTL) ── TX/RX ── LIN transceiver ── LIN ──── heater

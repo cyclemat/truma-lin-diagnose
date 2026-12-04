@@ -75,11 +75,12 @@ const LIN = (() => {
 
   // ---------------------------------------------------------------- Web Serial
   class WebSerialTransport {
-    constructor(port, baud) { this.port = port; this.baud = baud; this.buf = []; this.waiters = []; this.alive = false; }
+    // onData: nur im Mitlese-Modus – bekommt alle empfangenen Bytes, ein erkannter Break kommt als -1
+    constructor(port, baud, onData = null) { this.port = port; this.baud = baud; this.onData = onData; this.buf = []; this.waiters = []; this.alive = false; }
     async open() {
       await this.port.open({baudRate: this.baud, dataBits: 8, stopBits: 1, parity: 'none', bufferSize: 4096});
       try { await this.port.setSignals({dataTerminalReady: false, requestToSend: false}); } catch (e) {}
-      this.writer = this.port.writable.getWriter();
+      if (!this.onData) this.writer = this.port.writable.getWriter();   // im Mitlese-Modus gibt es keinen Schreibzugang
       this.alive = true;
       this._readLoop();
     }
@@ -91,10 +92,12 @@ const LIN = (() => {
           for (;;) {
             const {value, done} = await reader.read();
             if (done) break;
-            if (value) { for (const b of value) this.buf.push(b); this._wake(); }
+            if (value && this.onData) this.onData(Array.from(value));
+            else if (value) { for (const b of value) this.buf.push(b); this._wake(); }
           }
         } catch (e) {
-          // Break/Rahmenfehler beim Empfang sind am LIN-Bus normal (Echo des Breaks) – weiterlesen
+          // Break/Rahmenfehler beim Empfang sind am LIN-Bus normal – weiterlesen; im Mitlese-Modus als Frame-Grenze merken
+          if (this.onData && (e.name === 'BreakError' || e.name === 'FramingError')) this.onData([-1]);
         } finally {
           try { reader.releaseLock(); } catch (e) {}
         }
@@ -108,7 +111,10 @@ const LIN = (() => {
       await sleep(2);
       await this.port.setSignals({break: false});
     }
-    async write(bytes) { await this.writer.write(new Uint8Array(bytes)); }
+    async write(bytes) {
+      if (!this.writer) throw new Error('Mitlese-Modus: Senden gesperrt');
+      await this.writer.write(new Uint8Array(bytes));
+    }
     async read(n, timeoutMs) {
       const end = performance.now() + timeoutMs;
       while (this.buf.length < n) {
@@ -248,6 +254,8 @@ const LIN = (() => {
   };
 
   class Session {
+    get connected() { return !!this.master; }
+    get mode() { return 'master'; }
     constructor(onLog) {
       this.onLog = onLog || (() => {});
       this.reset();
@@ -329,6 +337,124 @@ const LIN = (() => {
     }
   }
 
+
+  // ---------------------------------------------------------------- Mitlesen (Slave): sendet NIE etwas
+  const pidOk = p => p >= 0 && p <= 255 && pid(p & 0x3F) === p;
+  const csOk = (body, p) => body.length >= 2 &&
+    [checksum(body.slice(0, -1), p), checksum(body.slice(0, -1), null)].includes(body[body.length - 1]);
+
+  // Zerlegt den mitgelesenen Bytestrom in Frames: [Break] 0x55 PID Daten… Prüfsumme
+  class Sniffer {
+    constructor(onFrame) { this.buf = []; this.onFrame = onFrame; }
+    feed(bytes) { for (const b of bytes) this.buf.push(b); this._parse(); if (this.buf.length > 4096) this.buf.splice(0, 2048); }
+    _start(i) {   // Frame-Anfang an Position i? (vorher Break-Marker, 0x00 oder Pufferanfang)
+      const b = this.buf;
+      return b[i] === 0x55 && pidOk(b[i + 1]) && (i === 0 || b[i - 1] === -1 || b[i - 1] === 0x00);
+    }
+    _parse() {
+      const b = this.buf;
+      for (;;) {
+        let a = -1;
+        for (let i = 0; i + 1 < b.length; i++) if (this._start(i)) { a = i; break; }
+        if (a < 0) return;
+        let e = -1;   // Anfang des nächsten Frames
+        for (let j = a + 2; j + 1 < b.length; j++) if (this._start(j)) { e = j; break; }
+        if (e < 0) { if (a > 0) b.splice(0, a); return; }
+        const p = b[a + 1];
+        let end = e; while (end > a + 2 && b[end - 1] === -1) end--;          // Break-Marker vor dem nächsten Frame
+        let body = b.slice(a + 2, end).filter(x => x >= 0);
+        // Kam der Break als Byte 0x00 (ohne Marker), gehört er nicht zu den Daten – per Prüfsumme entscheiden
+        if (b[e - 1] === 0x00 && body.length && body[body.length - 1] === 0x00) {
+          const ohne = body.slice(0, -1);
+          if (csOk(ohne, p) || !csOk(body, p)) body = ohne;
+        }
+        b.splice(0, e);
+        this.onFrame(p & 0x3F, p, body);
+      }
+    }
+  }
+
+  // Simulierter Busverkehr: ein Bedienteil (Master) fragt die Heizung (Slave) ab
+  class SimBus {
+    constructor(profilName, werte, onBytes) {
+      this.g = new SimGeraet(profilName, 0, 0);
+      for (const [k, v] of Object.entries(werte)) this.g.set(k, v);
+      this.ids = P.profile[profilName].frames.filter(f => !f.diag).map(f => f.id);
+      this.onBytes = onBytes; this.i = 0;
+    }
+    start() {
+      this.timer = setInterval(() => {
+        const fid = this.ids[this.i++ % this.ids.length], p = pid(fid);
+        const d = this.g.frameResponse(fid);
+        this.onBytes([-1, 0x55, p, ...d, checksum(d, p)]);
+        if (this.i % 4 === 0) this.onBytes([-1, 0x55, pid(0x3C)]);   // Header ohne Antwort (kommt am Bus vor)
+      }, 25);
+    }
+    stop() { clearInterval(this.timer); }
+  }
+
+  class SniffSession {
+    get mode() { return 'slave'; }
+    constructor(onLog) {
+      this.onLog = onLog || (() => {});
+      this.mitschnitt = []; this.profil = 'combi_2018_gas';
+      this.reset();
+    }
+    reset() {
+      this.transport = null; this.sim = null; this.connected = false;
+      this.frames = new Map(); this.live = {}; this.fid = this.vid = null; this.diag = false; this.familie = null;
+      this.decoder = new Decoder(this.profil);
+    }
+    setProfil(name) { this.profil = name; this.decoder = new Decoder(name); this.live = {}; }
+    _frame(id, p, body) {
+      const t = new Date().toISOString().slice(11, 23);
+      let data = body, ok = null;
+      if (body.length >= 2) {
+        data = body.slice(0, -1);
+        const cs = body[body.length - 1];
+        ok = cs === checksum(data, p) ? 'erweitert' : cs === checksum(data, null) ? 'klassisch' : false;
+      }
+      const f = this.frames.get(id) || {id, n: 0, ok: 0, bad: 0, leer: 0};
+      f.n++; f.t = Date.now();
+      if (!body.length) f.leer++;
+      else if (ok) { f.ok++; f.data = data; f.cs = ok; } else { f.bad++; if (!f.data) f.data = data; }
+      this.frames.set(id, f);
+      this.mitschnitt.push(`${t} mit id=0x${id.toString(16).padStart(2, '0')} ${hex(body)}${!body.length ? ' (nur Header)' : ok ? '' : ' (Prüfsumme falsch)'}`);
+      if (this.mitschnitt.length > 20000) this.mitschnitt.splice(0, 5000);
+      if (ok && this.decoder.frames.has(id) && data.length === this.decoder.frames.get(id).len) {
+        const now = Date.now();
+        for (const s of this.decoder.decode(id, data)) { s.ts = now; this.live[s.name] = s; }
+      }
+    }
+    async connectSerial(port, baud) {
+      await this.disconnect(); this.reset();
+      const sn = new Sniffer((id, p, body) => this._frame(id, p, body));
+      this.transport = new WebSerialTransport(port, baud, bytes => sn.feed(bytes));
+      await this.transport.open();
+      this.connected = true;
+      this.onLog('listen_serial', {baud});
+    }
+    async connectSim(which) {
+      await this.disconnect(); this.reset();
+      const [prof, , , werte] = SIM[which];
+      this.setProfil(prof);
+      const sn = new Sniffer((id, p, body) => this._frame(id, p, body));
+      this.sim = new SimBus(prof, werte, bytes => sn.feed(bytes));
+      this.sim.start();
+      this.connected = true;
+      this.onLog('listen_sim', {which});
+    }
+    errors() {
+      return this.decoder.fehlerSignale().map(k => this.live[k]).filter(s => s && s.raw).map(s => ({signal: s.label, code: s.raw}));
+    }
+    async disconnect() {   // Mitgelesenes bleibt zum Ansehen stehen, gelöscht wird erst beim nächsten Verbinden
+      const t = this.transport, sim = this.sim;
+      this.transport = null; this.sim = null; this.connected = false;
+      if (sim) sim.stop();
+      if (t) { try { await t.close(); } catch (e) {} }
+    }
+  }
+
   return {pid, checksum, getSignal, setSignal, hex, familie, profilFuerFid, Decoder, SimGeraet, SimTransport,
-    WebSerialTransport, Master, Session, SIM, P};
+    WebSerialTransport, Master, Session, SIM, P, Sniffer, SimBus, SniffSession};
 })();

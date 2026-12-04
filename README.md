@@ -60,6 +60,8 @@ Oberfläche läuft im Browser.
 ## ✨ Funktionen *(alle Beta)*
 
 - 🔎 **Geräteerkennung** über die Produkt-ID (Dienst B2) → Gerätefamilie (Combi, VarioHeat, AquaGo, Aventa, Mover …)
+- 🔀 **Schalter Master / Slave** im Online-Tool: Diagnose als Master oder gefahrlos nur mitlesen, während das CP plus
+  Master bleibt – mit Tabelle aller mitgelesenen Frames und Prüfsummen
 - 🔓 **Diagnose freischalten** bei Combi ab 2018 (Dienst B7) – erst danach antworten diese Geräte
 - 🌡️ **Live-Werte** mit Einheiten: Temperaturen, Spannungen, Gebläse, Gasventile, Flammenüberwachung, Heizstufen …
 - 🚨 **Aktive Fehler** mit Fehlernummer und Quelle (Steuerung, Brenner, Hauptplatine) – die Bedeutung steht in den
@@ -89,6 +91,33 @@ Oberfläche läuft im Browser.
 ---
 
 ## 🔌 Verkabelung
+
+### Master oder Slave?
+
+Auf einem LIN-Bus gibt es genau **einen Master**: Er gibt den Takt vor und fragt die Geräte nacheinander ab. Die
+Heizung ist immer **Slave** – sie antwortet nur, wenn sie gefragt wird. Im Fahrzeug ist normalerweise das **CP plus**
+der Master. Das Online-Tool hat dafür einen Schalter:
+
+| Betriebsart | CP plus | Master-Jumper | Das Werkzeug … | Wofür |
+|---|---|---|---|---|
+| **Slave – nur mitlesen** | bleibt dran (Master) | **offen** (INH frei) | sendet **nichts**, liest nur mit | erster, gefahrloser Test der Verkabelung |
+| **Master – Diagnose** | **abstecken** | **gesetzt** (INH ↔ LIN bzw. 1 kΩ + Diode) | fragt selbst ab | Geräte-ID, Diagnose-Werte, aktive Fehler |
+
+**Slave – nur mitlesen** (CP plus bleibt Master):
+
+![Anschlussplan Slave](docs/bilder/lin_slave.svg)
+
+**Master – Diagnose** (CP plus abgesteckt):
+
+![Anschlussplan Master](docs/bilder/lin_master.svg)
+
+**RJ12-Buchse an der Combi:** **Pin 3 = LIN**, **Pin 5 = Masse**, keine 12 V an der Buchse – vor dem Anschließen bitte
+nachmessen *(Beta)*. Achtung bei gedrehten Telefonkabeln: dort liegt am anderen Ende LIN auf Pin 4. Ausführlich im
+**[Wiki: Anschluss und RJ12-Belegung](https://github.com/cyclemat/truma-lin-diagnose/wiki/Anschluss-und-RJ12)**.
+
+![RJ12-Belegung](docs/bilder/rj12_truma.svg)
+
+### Allgemein
 
 ```
 PC ── USB ── FTDI (3,3 V TTL) ── TX/RX ── LIN-Transceiver ── LIN ──── Heizung

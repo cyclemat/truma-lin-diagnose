@@ -52,6 +52,15 @@
   .banner.bad{background:#241315;border-color:#512;color:#ffb0a8}
   .search{width:100%;margin-bottom:8px}
   .small{font-size:12px}
+  .modes{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .modes button{border-radius:999px;padding:8px 16px;font-weight:600;color:var(--muted)}
+  .modes button.act{background:var(--orange);border-color:var(--orange);color:#2a1400}
+  .mode-text{color:var(--muted);font-size:13.5px} .mode-text b{color:var(--fg)}
+  details{margin-top:10px} summary{cursor:pointer;color:var(--blue);font-size:13px}
+  details img{display:block;width:100%;max-width:1000px;margin-top:10px;border-radius:10px}
+  .ok{color:var(--green)} .bad{color:var(--red)}
+  .mono{font-family:ui-monospace,Consolas,monospace;font-size:12px}
+  .slave-only{display:none} body.slave .slave-only{display:block} body.slave .master-only{display:none}
   footer{text-align:center;color:var(--muted);font-size:12px;padding:6px 18px 24px}
   a{color:var(--blue)}
 </style>
@@ -68,12 +77,35 @@
 
   <div class="note" data-t="howto"></div>
 
+  <div class="card">
+    <h2 data-t="modeTitle"></h2>
+    <div class="modes">
+      <button data-mode="master" data-t="modeMaster"></button>
+      <button data-mode="slave" data-t="modeSlave"></button>
+    </div>
+    <div class="mode-text master-only" data-t="modeMasterText"></div>
+    <div class="mode-text slave-only" data-t="modeSlaveText"></div>
+    <details>
+      <summary data-t="wiring"></summary>
+      <img class="master-only" src="bilder/lin_master.svg" alt="Anschlussplan Master">
+      <img class="slave-only" src="bilder/lin_slave.svg" alt="Anschlussplan Slave">
+    </details>
+  </div>
+
   <div class="bar">
     <div>
       <label data-t="baud"></label>
       <select id="baud">
         <option value="9600" data-t="baud9600"></option>
         <option value="19200" data-t="baud19200"></option>
+      </select>
+    </div>
+    <div class="slave-only">
+      <label data-t="evalAs"></label>
+      <select id="profSel">
+        <option value="combi_2018_gas" data-t="prof2018"></option>
+        <option value="combi_alt_gas" data-t="profAlt"></option>
+        <option value="combi_2018_diesel" data-t="profDiesel"></option>
       </select>
     </div>
     <button class="primary" id="connect" data-t="connect"></button>
@@ -88,7 +120,7 @@
     </div>
     <button class="ghost" id="simStart" data-t="simStart"></button>
     <div class="sep"></div>
-    <button class="ghost" id="enable" data-t="unlock" disabled></button>
+    <button class="ghost master-only" id="enable" data-t="unlock" disabled></button>
     <button class="ghost" id="disconnect" data-t="disconnect" disabled></button>
     <span class="muted" id="hint" style="align-self:center"></span>
   </div>
@@ -108,6 +140,13 @@
       <h2 data-t="errors"></h2>
       <div id="errors"><span class="muted">—</span></div>
     </div>
+  </div>
+
+  <div class="card slave-only">
+    <h2 data-t="framesTitle"></h2>
+    <p class="muted small" data-t="framesHint" style="margin:0 0 8px"></p>
+    <table><thead><tr><th>ID</th><th data-t="colData"></th><th class="num" data-t="colCount"></th><th data-t="colCheck"></th></tr></thead>
+    <tbody id="frames"></tbody></table>
   </div>
 
   <div class="card">
@@ -137,11 +176,21 @@ const T = {
   de: {
     sub: 'für Truma-Heizungen', badge: 'Inoffiziell · kein Truma-Produkt · Beta',
     noSerial: 'Dieser Browser kann nicht auf USB-Adapter zugreifen. Bitte <b>Chrome</b> oder <b>Edge</b> am PC verwenden (nicht am Handy). Den Simulator kannst du trotzdem ausprobieren.',
-    howto: '<b>So geht’s:</b><ol><li>FTDI-Adapter mit LIN-Transceiver an den PC und an die Heizung (LIN, 12 V, Masse). Der PC ist Master: Pull-up 1 kΩ + Diode nach 12 V.</li><li><b>Bedienteil (z. B. CP plus) abklemmen</b> – nur ein Master am Bus.</li><li>Windows: im Gerätemanager beim FTDI-Anschluss den <b>Latency-Timer auf 1 ms</b> stellen.</li><li><b>Adapter verbinden</b> drücken und den Anschluss wählen. Bei einer Combi ab 2018 danach <b>Diagnose freischalten</b>.</li></ol>Ohne Hardware: unten ein simuliertes Gerät starten. <b>Beta</b> – an echter Hardware noch nicht getestet.',
+    howto: '<b>So geht’s:</b><ol><li>FTDI-Adapter (3,3 V) mit LIN-Transceiver an den PC und an die Heizung (LIN, 12 V, Masse) – siehe Anschlussplan unten.</li><li><b>Betriebsart wählen:</b> <b>Slave</b> = CP plus bleibt dran, nur mitlesen (gut für den ersten Test). <b>Master</b> = CP plus abklemmen, Master-Jumper setzen, volle Diagnose.</li><li>Windows: im Gerätemanager beim FTDI-Anschluss den <b>Latency-Timer auf 1 ms</b> stellen.</li><li><b>Adapter verbinden</b> drücken und den Anschluss wählen. Im Master-Betrieb bei einer Combi ab 2018 danach <b>Diagnose freischalten</b>.</li></ol>Ohne Hardware: unten ein simuliertes Gerät starten. <b>Beta</b> – an echter Hardware noch nicht getestet.',
     baud: 'Baud', baud9600: '9600 – alle Heizungen', baud19200: '19200 – CI-BUS / CP plus',
     connect: 'Adapter verbinden', simLabel: 'Ohne Hardware', simStart: 'Simulator starten',
     sim2018: 'Simuliert: Combi Gas ab 2018', simAlt: 'Simuliert: Combi Gas bis 2018', simDiesel: 'Simuliert: Combi D Diesel ab 2018',
     unlock: 'Diagnose freischalten', disconnect: 'Trennen',
+    modeTitle: 'Betriebsart', modeMaster: 'Master – Diagnose', modeSlave: 'Slave – nur mitlesen',
+    modeMasterText: 'Auf einem LIN-Bus gibt es genau <b>einen Master</b>: Er gibt den Takt vor und fragt die Geräte nacheinander ab. Die Heizung ist immer <b>Slave</b> – sie antwortet nur, wenn sie gefragt wird. Im Fahrzeug ist normalerweise das <b>CP plus</b> der Master.<br><br><b>Master:</b> Das Werkzeug ersetzt das Bedienteil und fragt selbst ab – Geräte-ID, Diagnose-Werte, aktive Fehler. <b>CP plus abstecken!</b> Am LIN-Modul den Master-Jumper setzen (grünes TJA1021-Modul: INH mit LIN verbinden) bzw. 1&nbsp;kΩ + Diode von 12&nbsp;V an LIN.',
+    modeSlaveText: 'Auf einem LIN-Bus gibt es genau <b>einen Master</b>: Er gibt den Takt vor und fragt die Geräte nacheinander ab. Die Heizung ist immer <b>Slave</b> – sie antwortet nur, wenn sie gefragt wird. Im Fahrzeug ist normalerweise das <b>CP plus</b> der Master.<br><br><b>Slave – nur mitlesen:</b> Das CP plus bleibt dran und bleibt Master. Das Werkzeug <b>sendet nichts</b>, es hört nur zu und zeigt, was CP plus und Heizung austauschen – ideal, um die Verkabelung gefahrlos zu prüfen. <b>Kein</b> Master-Jumper (INH frei lassen). Diagnose-Werte und Geräte-ID gibt es nur im Master-Betrieb.',
+    wiring: 'Anschlussplan zeigen', evalAs: 'Auswerten als',
+    prof2018: 'Combi Gas ab 2018', profAlt: 'Combi Gas bis 2018', profDiesel: 'Combi D Diesel ab 2018',
+    connectSlave: 'Adapter verbinden (nur mitlesen)',
+    framesTitle: 'Mitgelesene Frames', framesHint: 'Alles, was am Bus läuft – je Frame-ID die letzten Daten. Kommen hier Frames mit gültiger Prüfsumme an, stimmt die Verkabelung.',
+    colData: 'Daten (letzte)', colCount: 'Anzahl', colCheck: 'Prüfsumme', csOk: 'ok', csBad: 'falsch', hdrOnly: 'nur Header',
+    noFrames: 'noch nichts mitgelesen', slaveNoId: '— (wird beim Mitlesen nicht abgefragt)',
+    log_listen_serial: 'Mitlesen gestartet ({baud} Baud) – es wird nichts gesendet', log_listen_sim: 'Simulierter Busverkehr ({which}) – nur mitlesen',
     device: 'Gerät', status: 'Status', devId: 'Geräte-ID / Variante', family: 'Gerät', profile: 'Profil', diag: 'Diagnose',
     errors: 'Aktive Fehler', live: 'Live-Werte', colValue: 'Wert', colShow: 'Anzeige', colRaw: 'roh', filter: 'Wert filtern…',
     capture: 'Mitschnitt', save: 'Mitschnitt speichern',
@@ -161,11 +210,21 @@ const T = {
   en: {
     sub: 'for Truma heaters', badge: 'Unofficial · not a Truma product · beta',
     noSerial: 'This browser cannot access USB adapters. Please use <b>Chrome</b> or <b>Edge</b> on a PC (not on a phone). You can still try the simulator.',
-    howto: '<b>How it works:</b><ol><li>Connect the FTDI adapter with LIN transceiver to the PC and to the heater (LIN, 12 V, ground). The PC is the master: pull-up 1 kΩ + diode to 12 V.</li><li><b>Disconnect the control panel (e.g. CP plus)</b> – only one master on the bus.</li><li>Windows: set the <b>latency timer to 1 ms</b> for the FTDI port in Device Manager.</li><li>Press <b>Connect adapter</b> and choose the port. On a Combi 2018+ then press <b>Unlock diagnostics</b>.</li></ol>Without hardware: start a simulated device below. <b>Beta</b> – not yet tested on real hardware.',
+    howto: '<b>How it works:</b><ol><li>Connect the FTDI adapter (3.3 V) with LIN transceiver to the PC and to the heater (LIN, 12 V, ground) – see the wiring diagram below.</li><li><b>Choose the mode:</b> <b>Slave</b> = CP plus stays connected, listen only (good for a first test). <b>Master</b> = unplug the CP plus, set the master jumper, full diagnostics.</li><li>Windows: set the <b>latency timer to 1 ms</b> for the FTDI port in Device Manager.</li><li>Press <b>Connect adapter</b> and choose the port. In master mode on a Combi 2018+ then press <b>Unlock diagnostics</b>.</li></ol>Without hardware: start a simulated device below. <b>Beta</b> – not yet tested on real hardware.',
     baud: 'Baud', baud9600: '9600 – all heaters', baud19200: '19200 – CI-BUS / CP plus',
     connect: 'Connect adapter', simLabel: 'Without hardware', simStart: 'Start simulator',
     sim2018: 'Simulated: Combi gas 2018+', simAlt: 'Simulated: Combi gas before 2018', simDiesel: 'Simulated: Combi D diesel 2018+',
     unlock: 'Unlock diagnostics', disconnect: 'Disconnect',
+    modeTitle: 'Operating mode', modeMaster: 'Master – diagnostics', modeSlave: 'Slave – listen only',
+    modeMasterText: 'A LIN bus has exactly <b>one master</b>: it sets the pace and polls the devices one after another. The heater is always a <b>slave</b> – it only answers when asked. In the vehicle the <b>CP plus</b> is normally the master.<br><br><b>Master:</b> the tool replaces the control panel and polls itself – device ID, diagnostic values, active faults. <b>Unplug the CP plus!</b> Set the master jumper on the LIN module (green TJA1021 module: bridge INH and LIN) or 1&nbsp;kΩ + diode from 12&nbsp;V to LIN.',
+    modeSlaveText: 'A LIN bus has exactly <b>one master</b>: it sets the pace and polls the devices one after another. The heater is always a <b>slave</b> – it only answers when asked. In the vehicle the <b>CP plus</b> is normally the master.<br><br><b>Slave – listen only:</b> the CP plus stays connected and remains master. The tool <b>sends nothing</b>, it only listens and shows what CP plus and heater exchange – ideal for checking the wiring safely. <b>No</b> master jumper (leave INH unconnected). Diagnostic values and device ID are only available in master mode.',
+    wiring: 'Show wiring diagram', evalAs: 'Evaluate as',
+    prof2018: 'Combi gas 2018+', profAlt: 'Combi gas before 2018', profDiesel: 'Combi D diesel 2018+',
+    connectSlave: 'Connect adapter (listen only)',
+    framesTitle: 'Captured frames', framesHint: 'Everything on the bus – the latest data per frame ID. If frames with a valid checksum arrive here, the wiring is fine.',
+    colData: 'Data (latest)', colCount: 'Count', colCheck: 'Checksum', csOk: 'ok', csBad: 'wrong', hdrOnly: 'header only',
+    noFrames: 'nothing captured yet', slaveNoId: '— (not queried while listening)',
+    log_listen_serial: 'Listening started ({baud} baud) – nothing is sent', log_listen_sim: 'Simulated bus traffic ({which}) – listen only',
     device: 'Device', status: 'Status', devId: 'Device ID / variant', family: 'Device', profile: 'Profile', diag: 'Diagnostics',
     errors: 'Active faults', live: 'Live values', colValue: 'Value', colShow: 'Reading', colRaw: 'raw', filter: 'Filter values…',
     capture: 'Capture', save: 'Save capture',
@@ -201,14 +260,25 @@ function applyLang() {
 
 // ------------------------------------------------------------------ Sitzung
 const logLines = [];
-const S = new LIN.Session((ev, o = {}) => {
+const onLog = (ev, o = {}) => {
   const x = {...o};
   if ('fid' in x && x.fid != null) x.fid = '0x' + x.fid.toString(16).toUpperCase().padStart(4, '0');
   if ('vid' in x && x.vid != null) x.vid = '0x' + x.vid.toString(16).toUpperCase().padStart(2, '0');
   logLines.push({time: new Date().toTimeString().slice(0, 8), ev, o: x});
   if (logLines.length > 300) logLines.splice(0, 100);
   renderLog();
-});
+};
+let mode = localStorage.getItem('lin_mode') === 'slave' ? 'slave' : 'master';
+let S = mode === 'slave' ? new LIN.SniffSession(onLog) : new LIN.Session(onLog);
+async function setMode(m) {
+  if (m === mode) return;
+  await S.disconnect();
+  mode = m; localStorage.setItem('lin_mode', m);
+  S = m === 'slave' ? new LIN.SniffSession(onLog) : new LIN.Session(onLog);
+  if (m === 'slave') S.setProfil($('#profSel').value);
+  $('#hint').textContent = '';
+  applyLang();
+}
 let timer = null;
 
 function famName(f) { return f ? (lang === 'en' ? (LIN.P.familienEn[f] || f) : f) : t('unknown'); }
@@ -228,15 +298,30 @@ function renderLog() {
 }
 
 function render() {
-  const con = !!S.master;
+  const con = S.connected;
+  document.body.classList.toggle('slave', mode === 'slave');
+  document.querySelectorAll('.modes button').forEach(b => b.classList.toggle('act', b.dataset.mode === mode));
+  $('#connect').textContent = t(mode === 'slave' ? 'connectSlave' : 'connect');
   $('#connDot').className = 'dot' + (con ? ' on' : '');
   $('#connTxt').textContent = con ? t('connected') : t('notConnected');
   $('#d_status').textContent = con ? t('connected') : '—';
+  if (mode === 'slave') {
+    $('#d_fid').textContent = con ? t('slaveNoId') : '—';
+    $('#d_model').textContent = '—';
+    $('#d_profile').textContent = lang === 'en' ? LIN.P.profilNameEn[S.profil] : LIN.P.profile[S.profil].name;
+    const fr = [...S.frames.values()].sort((a, b) => a.id - b.id);
+    $('#frames').innerHTML = fr.map(f => `<tr><td class="mono">0x${f.id.toString(16).toUpperCase().padStart(2, '0')}</td>
+      <td class="mono">${f.data ? LIN.hex(f.data) : '<span class="muted">' + t('hdrOnly') + '</span>'}</td>
+      <td class="num">${f.n}</td>
+      <td>${f.ok ? `<span class="ok">${t('csOk')} ${f.ok}</span>` : ''}${f.bad ? ` <span class="bad">${t('csBad')} ${f.bad}</span>` : ''}${f.leer ? ` <span class="muted">${t('hdrOnly')} ${f.leer}</span>` : ''}</td></tr>`).join('')
+      || `<tr><td colspan="4" class="muted">${t('noFrames')}</td></tr>`;
+  } else {
   $('#d_fid').textContent = S.fid != null ? `0x${S.fid.toString(16).toUpperCase().padStart(4, '0')} / 0x${S.vid.toString(16).toUpperCase().padStart(2, '0')}` : '—';
   $('#d_model').innerHTML = S.fid != null ? `<b>${esc(famName(S.familie))}</b>` : '—';
   $('#d_profile').textContent = S.fid == null ? '—' : S.profil ? (lang === 'en' ? LIN.P.profilNameEn[S.profil] : LIN.P.profile[S.profil].name) : t('noProfile');
-  $('#d_diag').innerHTML = !con ? '—' : S.diag ? `<span class="dot on"></span>${t('open')}` : `<span class="dot"></span>${t('locked')}`;
-  $('#enable').disabled = !con || !S.profil;
+  }
+  $('#d_diag').innerHTML = !con || mode === 'slave' ? '—' : S.diag ? `<span class="dot on"></span>${t('open')}` : `<span class="dot"></span>${t('locked')}`;
+  $('#enable').disabled = !con || !S.profil || mode === 'slave';
   $('#disconnect').disabled = !con;
 
   const errs = S.errors();
@@ -253,6 +338,8 @@ function render() {
 }
 
 async function afterConnect() {
+  if (!timer) timer = setInterval(() => { render(); renderLog(); }, 500);
+  if (mode === 'slave') { $('#hint').textContent = t('hConnected'); render(); return; }
   const ok = await S.detect();
   $('#hint').textContent = ok ? t('hConnected') : t('hNoAnswer');
   if (ok) S.start();
@@ -273,6 +360,7 @@ $('#connect').onclick = async () => {
 };
 $('#simStart').onclick = async () => {
   await S.connectSim($('#simSel').value);
+  if (mode === 'slave') $('#profSel').value = S.profil;
   await afterConnect();
 };
 $('#enable').onclick = async () => { await S.enableDiag(); $('#hint').textContent = t('hUnlocked'); render(); };
@@ -288,6 +376,8 @@ $('#save').onclick = () => {
   a.download = `lin-mitschnitt-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.txt`;
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
+document.querySelectorAll('.modes button').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+$('#profSel').onchange = () => { if (mode === 'slave') { S.setProfil($('#profSel').value); render(); } };
 document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { lang = b.dataset.lang; localStorage.setItem('lin_lang', lang); applyLang(); });
 
 if (!('serial' in navigator)) { $('#noSerial').style.display = 'block'; $('#connect').disabled = true; }

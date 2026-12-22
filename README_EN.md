@@ -282,7 +282,7 @@ This project is built in my spare time. If it helps you, I'd be happy about a co
 
 **[☕ PayPal – support CycleMat](https://paypal.me/cyclemat)**
 
-No pressure, no ads, no paywall – just open source with passion ❤
+No pressure, no ads, no paywall – just source-available with passion ❤
 
 ---
 

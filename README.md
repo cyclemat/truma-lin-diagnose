@@ -281,7 +281,7 @@ Das Projekt entsteht in der Freizeit. Wenn es dir hilft, freue ich mich über ei
 
 **[☕ PayPal – CycleMat unterstützen](https://paypal.me/cyclemat)**
 
-Kein Druck, keine Werbung, keine Bezahlschranke – einfach Open Source mit Leidenschaft ❤
+Kein Druck, keine Werbung, keine Bezahlschranke – einfach quelloffen mit Leidenschaft ❤
 
 ---
 

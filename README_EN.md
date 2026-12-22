@@ -8,7 +8,7 @@
   <img src="https://img.shields.io/badge/Dependencies-pyserial%20only-brightgreen" alt="pyserial only">
   <img src="https://img.shields.io/badge/UI-Browser-blueviolet" alt="Browser">
   <img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial-blue" alt="License PolyForm Noncommercial">
-  <img src="https://img.shields.io/badge/Status-Beta%20%2F%20partly%20tested-yellow" alt="Status">
+  <img src="https://img.shields.io/badge/Status-Beta%20%2F%20tested%20on%20a%20real%20heater-yellow" alt="Status">
 </p>
 
 <p align="center">
@@ -23,17 +23,18 @@
 
 ---
 
-## 🚧 Beta – tested on one real heater so far
+## 🚧 Beta – tested on a real heater
 
 **The whole tool is beta.** It is fully tested against a **byte-accurate simulation** (identification, live values, fault
 texts, unlocking of 2018+ units). **First test on real hardware (December 2026):** Combi gas 2018+ (software 2.0.1)
-with an FTDI adapter (FT232R) and a TJA1021 module, **Python version**:
+with an FTDI adapter (FT232R) and a TJA1021 module, **Python and online version**:
 
 - ✅ Identification, live values (0x21/0x22) and **reading the fault log** (entries with fault number, operating hours,
   burner starts, voltage) work.
-- ❌ **Clearing the fault memory** is **not yet** tested on a device. Please **read only** first, save the file and
-  keep the capture – only then clear it.
-- ❓ The **online version** (browser) and all other devices are still untested on real hardware.
+- ✅ **Clearing the fault memory** works. Tip: read it first and save the file.
+- ✅ The **online version** (browser) works on the real heater.
+- 🔒 The tool cannot **unlock an active lockout** – this is deliberate (see the note below).
+- ❓ All other devices are still untested on real hardware.
 - Important for master mode: common **ground** with the heater, transceiver supplied with **12 V**, SLP high, master
   jumper set, CP Plus unplugged.
 
@@ -82,7 +83,7 @@ browser.
 | Device | Identification | Live values & faults |
 |---|---|---|
 | Combi gas before 2018 (ID 0x0301) | *(Beta)* | *(Beta)* – checked in simulation |
-| Combi gas 2018+ (ID 0x0340) | *(Beta)* | *(Beta)* – checked in simulation |
+| Combi gas 2018+ (ID 0x0340) | ✅ checked on a real heater | ✅ checked on a real heater (live values, reading and clearing the fault log) |
 | Combi D diesel 2018+ (ID 0x0320) | *(Beta)* | *(Beta)* – checked in simulation |
 | VarioHeat (ID 0x0620) | *(Beta)* | *(Beta)* – checked in simulation |
 | AquaGo (ID 0x0903) | *(Beta)* | *(Beta)* – checked in simulation |
@@ -244,8 +245,8 @@ air conditioners. The simulation answers the way `errorlog.py` expects; whether 
 
 ## ⚠ Known limitations
 
-- **Tested on one real heater so far** (Combi gas 2018+, read only) – see above.
-- **Fault memory:** reading is checked on the Combi gas 2018+, clearing and all other devices only against the
+- **Tested on a real heater** (Combi gas 2018+: reading and clearing, Python and online version) – see above.
+- **Fault memory:** reading and clearing are checked on the Combi gas 2018+, all other devices only against the
   simulation. Reading the full log (up to 1024 entries) takes about 1 s per entry. Some values are raw
   (e.g. flow and currents on the AquaGo, states). Older air conditioners: raw only. Combi from 2018 with software 1.x:
   not supported yet. Saved images from real devices help with checking.

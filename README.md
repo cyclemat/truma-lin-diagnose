@@ -8,7 +8,7 @@
   <img src="https://img.shields.io/badge/Abh%C3%A4ngigkeiten-nur%20pyserial-brightgreen" alt="Nur pyserial">
   <img src="https://img.shields.io/badge/Oberfl%C3%A4che-Browser-blueviolet" alt="Browser">
   <img src="https://img.shields.io/badge/Lizenz-PolyForm%20Noncommercial-blue" alt="Lizenz PolyForm Noncommercial">
-  <img src="https://img.shields.io/badge/Status-Beta%20%2F%20teilweise%20getestet-yellow" alt="Status">
+  <img src="https://img.shields.io/badge/Status-Beta%20%2F%20an%20echter%20Heizung%20getestet-yellow" alt="Status">
 </p>
 
 <p align="center">
@@ -23,17 +23,18 @@
 
 ---
 
-## 🚧 Beta – erst an einer echten Heizung getestet
+## 🚧 Beta – an einer echten Heizung getestet
 
 **Das ganze Werkzeug ist Beta.** Es ist komplett gegen eine **byte-genaue Simulation** getestet (Erkennung, Live-Werte,
 Fehlertexte, Freischaltung der 2018er Geräte). **Erster Test an echter Hardware (Dezember 2026):** Combi Gas ab 2018
-(Software 2.0.1) mit FTDI-Adapter (FT232R) und TJA1021-Modul, **Python-Version**:
+(Software 2.0.1) mit FTDI-Adapter (FT232R) und TJA1021-Modul, **Python- und Online-Version**:
 
 - ✅ Geräteerkennung, Live-Werte (0x21/0x22) und **Fehler-Log lesen** (Einträge mit Fehlernummer, Betriebsstunden,
   Brennerstarts, Spannung) funktionieren.
-- ❌ **Fehlerspeicher löschen** ist am Gerät **noch nicht** geprüft. Bitte zuerst **nur lesen**, die Datei speichern und
-  den Mitschnitt aufheben – erst dann löschen.
-- ❓ Die **Online-Version** (Browser) und alle anderen Geräte sind an echter Hardware noch ungetestet.
+- ✅ **Fehlerspeicher löschen** funktioniert. Tipp: vorher lesen und die Datei speichern.
+- ✅ Die **Online-Version** (Browser) läuft an der echten Heizung.
+- 🔒 Eine **aktive Störung entriegeln** kann das Werkzeug nicht – das ist bewusst so (siehe Hinweis unten).
+- ❓ Alle anderen Geräte sind an echter Hardware noch ungetestet.
 - Wichtig für den Master-Betrieb: gemeinsame **Masse** mit der Heizung, Transceiver mit **12 V** versorgt, SLP auf
   High, Master-Brücke gesetzt, CP Plus abgesteckt.
 
@@ -82,7 +83,7 @@ Oberfläche läuft im Browser.
 | Gerät | Erkennung | Live-Werte & Fehler |
 |---|---|---|
 | Combi Gas bis 2018 (ID 0x0301) | *(Beta)* | *(Beta)* – in der Simulation geprüft |
-| Combi Gas ab 2018 (ID 0x0340) | *(Beta)* | *(Beta)* – in der Simulation geprüft |
+| Combi Gas ab 2018 (ID 0x0340) | ✅ an echter Heizung geprüft | ✅ an echter Heizung geprüft (Live-Werte, Fehler-Log lesen und löschen) |
 | Combi D Diesel ab 2018 (ID 0x0320) | *(Beta)* | *(Beta)* – in der Simulation geprüft |
 | VarioHeat (ID 0x0620) | *(Beta)* | *(Beta)* – in der Simulation geprüft |
 | AquaGo (ID 0x0903) | *(Beta)* | *(Beta)* – in der Simulation geprüft |
@@ -242,8 +243,8 @@ damit **nicht** geprüft.
 
 ## ⚠ Bekannte Einschränkungen
 
-- **Erst an einer echten Heizung getestet** (Combi Gas ab 2018, nur lesend) – siehe oben.
-- **Fehlerspeicher:** Lesen ist an der Combi Gas ab 2018 geprüft, Löschen und alle anderen Geräte nur gegen die
+- **An einer echten Heizung getestet** (Combi Gas ab 2018: Lesen und Löschen, Python- und Online-Version) – siehe oben.
+- **Fehlerspeicher:** Lesen und Löschen sind an der Combi Gas ab 2018 geprüft, alle anderen Geräte nur gegen die
   Simulation. Das komplette Log (bis 1024 Einträge) zu lesen dauert etwa 1 s pro Eintrag. Einige Werte sind
   Rohwerte (z. B. Durchfluss und Ströme beim AquaGo, Zustände). Ältere Klimaanlagen: nur roh. Combi ab 2018 mit
   Software 1.x: noch nicht unterstützt. Gespeicherte Abbilder echter Geräte helfen beim Prüfen.

@@ -181,10 +181,26 @@
     <tbody id="elRows"></tbody></table>
   </div>
 
+  <div class="card master-only" id="unlockCard" style="display:none">
+    <h2><span data-t="ulTitle"></span></h2>
+    <p class="muted small" data-t="ulHint" style="margin:0 0 10px"></p>
+    <div class="row">
+      <button class="ghost" id="ulLoad" data-t="ulLoad"></button>
+      <input type="file" id="ulFile" accept=".txt,text/plain" hidden>
+      <button class="ghost danger" id="ulDo" data-t="ulDo" disabled></button>
+      <span class="muted" id="ulState"></span>
+    </div>
+  </div>
+
   <div class="card">
     <h2><span data-t="capture"></span><span class="r"><button class="ghost small" id="save" data-t="save"></button></span></h2>
     <p class="muted small" data-t="captureHint" style="margin:0 0 8px"></p>
     <div class="log" id="log"></div>
+  </div>
+
+  <div class="card">
+    <h2 data-t="canTitle"></h2>
+    <p class="muted small" data-t="canHint" style="margin:0"></p>
   </div>
 </main>
 <footer data-t="footer"></footer>
@@ -221,6 +237,8 @@ const T = {
     capture: 'Mitschnitt', save: 'Mitschnitt speichern',
     captureHint: 'Alle Frames mit Uhrzeit – bitte bei Problemen oder für Rückmeldungen mitschicken.',
     footer: 'Privates Hobbyprojekt – nicht verbunden mit Truma. Kein Truma-Produkt, kein Support durch Truma. Arbeiten an Gasanlagen nur durch Fachleute.',
+    canTitle: 'Neue Generation (CAN) – in Vorbereitung',
+    canHint: 'Die neueren Truma-Geräte – <b>Aventa 2. Generation</b>, iNet X (Panel/Interface/Connect), RV&nbsp;Core, combineo – sprechen nicht mehr LIN, sondern <b>CAN</b> (J1939, 250&nbsp;kbit). Dieses Tool unterstützt bisher nur LIN; CAN braucht andere Hardware (CAN-Transceiver statt LIN-Adapter). Die Protokollgrundlagen sind erfasst, <b>steuern ist noch nicht möglich</b>.',
     connected: 'verbunden', notConnected: 'nicht verbunden', open: 'frei', locked: 'gesperrt',
     noErrors: 'keine aktiven Fehler', noValues: 'noch keine Werte', fault: 'Fehler',
     faultHint: 'Bedeutung siehe Service-Unterlagen des Herstellers', noProfile: 'kein Profil – nur Erkennung',
@@ -242,6 +260,12 @@ const T = {
     elDone: '{n} Byte gelesen, {b} von {a} Einträgen belegt', elErr: 'Fehler: {msg}',
     elConfirm1: 'Fehlerspeicher LÖSCHEN?\n\nNur nach einer erfolgreichen Reparatur. Das Löschen ersetzt keine Fehlersuche und entriegelt keine aktive Störung.\n\nVorher lesen und als Datei speichern!',
     elConfirm2: 'Wirklich löschen? Das lässt sich nicht rückgängig machen.',
+    ulTitle: 'Störung entriegeln (Selbstbau · Proof of Concept)',
+    ulHint: 'Entriegelt eine aktive, verriegelte Störung über die Challenge-Response des Geräts und umgeht damit eine Schutzfunktion. Funktioniert <b>nur</b>, wenn du selbst eine Datei <span class="mono">secret.txt</span> mit dem Schlüssel lädst (ein Hex-Byte). Der Schlüssel wird nicht mitgeliefert – den musst du dir selbst besorgen. Nur nach behobener Ursache und auf eigene Verantwortung; das Gerät erlaubt nur begrenzt viele Entriegelungen. Die Datei bleibt auf diesem Computer.',
+    ulLoad: 'secret.txt laden', ulDo: 'Entriegeln',
+    ulNone: 'kein Schlüssel geladen', ulReady: 'Schlüssel geladen', ulBad: 'secret.txt nicht lesbar (ein Hex-Byte erwartet)',
+    ulRunning: 'Entriegele…', ulOk: 'Störung entriegelt', ulErr: 'Fehler: {msg}',
+    ulConfirm: 'Aktive Störung ENTRIEGELN?\n\nUmgeht eine Schutzfunktion des Geräts. Nur nach behobener Ursache und auf eigene Verantwortung.',
     log_errlog_read: 'Fehlerspeicher gelesen: {n} Byte, {belegt} belegte Einträge', log_errlog_cleared: 'Fehlerspeicher gelöscht – zur Kontrolle neu lesen',
     log_errlog_error: 'Fehlerspeicher: {msg}',
     dbTexts: 'Fehlertexte', dbPick: 'Datei wählen…', dbForget: 'Entfernen', dbReload: 'Neu einlesen',
@@ -274,6 +298,8 @@ const T = {
     capture: 'Capture', save: 'Save capture',
     captureHint: 'All frames with timestamps – please attach when reporting problems or feedback.',
     footer: 'Private hobby project – not affiliated with Truma. Not a Truma product, no support by Truma. Work on gas systems by qualified persons only.',
+    canTitle: 'New generation (CAN) – in preparation',
+    canHint: 'The newer Truma devices – <b>Aventa 2nd generation</b>, iNet X (panel/interface/connect), RV&nbsp;Core, combineo – no longer use LIN but <b>CAN</b> (J1939, 250&nbsp;kbit). This tool currently supports LIN only; CAN needs different hardware (a CAN transceiver instead of the LIN adapter). The protocol basics are documented, <b>control is not possible yet</b>.',
     connected: 'connected', notConnected: 'not connected', open: 'unlocked', locked: 'locked',
     noErrors: 'no active faults', noValues: 'no values yet', fault: 'Fault',
     faultHint: "meaning: see the manufacturer's service documentation", noProfile: 'no profile – identification only',
@@ -295,6 +321,12 @@ const T = {
     elDone: '{n} bytes read, {b} of {a} entries used', elErr: 'Error: {msg}',
     elConfirm1: 'ERASE the fault memory?\n\nOnly after a successful repair. Erasing does not replace troubleshooting and does not unlock an active lockout.\n\nRead and save it to a file first!',
     elConfirm2: 'Really erase? This cannot be undone.',
+    ulTitle: 'Unlock fault (self-build · proof of concept)',
+    ulHint: 'Unlocks an active, locked fault via the device\'s challenge-response and thereby bypasses a protection function. Works <b>only</b> if you load your own <span class="mono">secret.txt</span> file with the key (one hex byte). The key is not supplied – you have to obtain it yourself. Only after the cause has been fixed and at your own risk; the device allows only a limited number of unlocks. The file stays on this computer.',
+    ulLoad: 'Load secret.txt', ulDo: 'Unlock',
+    ulNone: 'no key loaded', ulReady: 'key loaded', ulBad: 'secret.txt not readable (one hex byte expected)',
+    ulRunning: 'Unlocking…', ulOk: 'Fault unlocked', ulErr: 'Error: {msg}',
+    ulConfirm: 'UNLOCK the active fault?\n\nBypasses a protection function of the device. Only after the cause has been fixed and at your own risk.',
     log_errlog_read: 'Fault memory read: {n} bytes, {belegt} used entries', log_errlog_cleared: 'Fault memory erased – read again to check',
     log_errlog_error: 'Fault memory: {msg}',
     dbTexts: 'Fault texts', dbPick: 'Choose file…', dbForget: 'Remove', dbReload: 'Reload',
@@ -476,6 +508,16 @@ function renderLog() {
   }).concat(S.mitschnitt.slice(-15)).join('\n');
 }
 
+// Entriegeln (Proof of Concept): transiente Statusmeldung und Laufzustand
+let ulMsg = null, ulBusy = false;
+function renderUnlock(con) {
+  const card = $('#unlockCard');
+  if (mode === 'slave' || !con) { card.style.display = 'none'; return; }
+  card.style.display = '';
+  $('#ulDo').disabled = !S.canUnlock || ulBusy;
+  $('#ulState').textContent = ulMsg != null ? ulMsg : (S.secret == null ? t('ulNone') : t('ulReady'));
+}
+
 function render() {
   const con = S.connected;
   document.body.classList.toggle('slave', mode === 'slave');
@@ -512,6 +554,7 @@ function render() {
       <div style="margin-top:4px">${fehlerHtml(e.code, true) || `<span class="muted small">${t(DB.d ? 'faultHint' : 'faultHintDb')}</span>`}</div></div>`).join('');
 
   renderErrlog(con);
+  renderUnlock(con);
 
   const q = ($('#sigSearch').value || '').toLowerCase();
   const rows = Object.values(S.live).sort((a, b) => a.order - b.order)
@@ -577,6 +620,24 @@ $('#elRead').onclick = async () => { await S.errlogRun('read'); render(); };
 $('#elClear').onclick = async () => {
   if (!confirm(t('elConfirm1')) || !confirm(t('elConfirm2'))) return;
   await S.errlogRun('clear', true); render();
+};
+// Entriegeln (Proof of Concept): secret.txt selbst laden (ein Hex-Byte), dann entriegeln. Datei bleibt lokal.
+$('#ulLoad').onclick = () => $('#ulFile').click();
+$('#ulFile').onchange = async ev => {
+  const f = ev.target.files[0]; ev.target.value = '';
+  if (!f) return;
+  let s = (await f.text()).trim();
+  if (s.startsWith('0x') || s.startsWith('0X')) s = s.slice(2);
+  if (!/^[0-9a-fA-F]{1,2}$/.test(s)) { S.setSecret(null); ulMsg = t('ulBad'); render(); return; }
+  S.setSecret(parseInt(s, 16)); ulMsg = null; render();
+};
+$('#ulDo').onclick = async () => {
+  if (!S.canUnlock || ulBusy) return;
+  if (!confirm(t('ulConfirm'))) return;
+  ulBusy = true; ulMsg = t('ulRunning'); render();
+  try { await S.unlock(); ulMsg = t('ulOk'); }
+  catch (e) { ulMsg = fmt(t('ulErr'), {msg: String(e.message || e)}); }
+  finally { ulBusy = false; render(); }
 };
 $('#elSave').onclick = () => {
   const blob = new Blob([new Uint8Array(S.errlog.raw)], {type: 'application/octet-stream'});

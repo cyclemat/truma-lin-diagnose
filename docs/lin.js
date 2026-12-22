@@ -575,6 +575,7 @@ const LIN = (() => {
       this.onLog = onLog || (() => {});
       this.reset();
       this.mitschnitt = [];
+      this.secret = null;   // Entriegeln (Proof of Concept): Schluesselbyte aus selbst geladener secret.txt, sonst null
     }
     reset() {
       this.master = null; this.transport = null; this.decoder = null; this.profil = null; this.sim = null;
@@ -659,6 +660,44 @@ const LIN = (() => {
         });
       } catch (ex) { e.error = String(ex.message || ex); this.onLog('errlog_error', {msg: e.error}); }
       finally { e.busy = false; }
+    }
+    // Entriegeln aktiver Stoerungen (B8 Challenge-Response) – PROOF OF CONCEPT.
+    // Wirkt nur, wenn der Nutzer selbst eine secret.txt mit dem Schluessel geladen hat (this.secret).
+    // Der Schluessel steckt NICHT im Tool und wird NICHT mitgeliefert.
+    setSecret(byteOrNull) { this.secret = byteOrNull == null ? null : (byteOrNull & 0xFF); }
+    get canUnlock() { return !!this.master && this.secret != null && this.fid != null; }
+    async unlock() {
+      if (!this.master) throw new Error('nicht verbunden');
+      if (this.secret == null) throw new Error('kein Schlüssel – zuerst secret.txt laden');
+      const nad = this.nad, fid = this.fid, key = this.secret & 0xFF;
+      return await this.master.exklusiv(async m => {
+        // Ein B8-Rahmen: NAD, SF-Länge, SID 0xB8, FID (2 B), PowerStateReq, SeqId, SeqValue. Antwort über _srf.
+        const b8 = async (power, seqId, seqVal) => {
+          await m._diagSend([nad, 0x06, 0xB8, fid & 0xFF, (fid >> 8) & 0xFF, power, seqId, seqVal]);
+          return await m._srf(nad, 300);
+        };
+        const PWR_READ = 2, SEQ_NOP = 0, SEQ_REQ = 1, SEQ_RSP = 2, VAL_NOP = 0xFF, VAL_REQ = 1;
+        const ST_WAKEUP = 1, ST_ON = 2, AUTH_OK = 1;
+        // 1. NOP: Status lesen, verbleibende Versuche merken (r[7])
+        let r = await b8(PWR_READ, SEQ_NOP, VAL_NOP);
+        if (!r) throw new Error('keine Antwort vom Gerät (Schritt 1)');
+        const attempts = r[7];
+        if (attempts === 0) throw new Error('Gerät lässt keinen Reset mehr zu (Zähler bei 0)');
+        // 2.1 Challenge anfordern: Gerät geht in Wakeup und liefert das Challenge-Byte (r[6])
+        r = await b8(PWR_READ, SEQ_REQ, VAL_REQ);
+        if (!r || r[5] !== ST_WAKEUP) throw new Error('keine Challenge erhalten');
+        const challenge = r[6];
+        // 2.2 Antwort aus dem Schlüssel berechnen und senden
+        const response = (challenge ^ key) & 0xFF;
+        r = await b8(PWR_READ, SEQ_RSP, response);
+        if (!r || r[5] !== ST_ON || r[6] !== AUTH_OK) throw new Error('Gerät hat den Schlüssel abgelehnt');
+        // 3. bestätigen: der Versuchszähler muss jetzt um genau 1 gesunken sein
+        await sleep(50);
+        r = await b8(PWR_READ, SEQ_NOP, VAL_NOP);
+        if (!r || r[7] !== ((attempts - 1) & 0xFF)) throw new Error('Entriegeln nicht bestätigt');
+        this.onLog('unlocked_fault', {});
+        return true;
+      });
     }
     async pollOnce() {
       if (!this.decoder) return;

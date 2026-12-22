@@ -308,3 +308,15 @@ fachkundige Hände – Nutzung auf eigene Verantwortung.
 ---
 
 <p align="center"><strong>CycleMat · Heizungen verstehen statt raten.</strong></p>
+
+---
+
+## 💬 Warum nicht-kommerziell?
+
+Ich entwickle das hier in meiner Freizeit, aus Spaß an der Sache, und stelle es kostenlos zur Verfügung. Jede und jeder darf es **privat und nicht-kommerziell** nutzen, anpassen und weitergeben – genau dafür ist es da, und darüber freue ich mich.
+
+Was ich bewusst **nicht** möchte: dass andere mit meiner Arbeit Geld verdienen. Deshalb steht das Projekt unter der **PolyForm-Noncommercial**-Lizenz und nicht unter einer klassischen Open-Source-Lizenz. Das ist keine Spitzfindigkeit – meine Arbeit wurde schon einmal von anderen übernommen und zu Geld gemacht. Das passiert mir kein zweites Mal.
+
+Kurz gesagt: **Nutzen, lernen, basteln, weitergeben – immer gern. Kommerziell verwerten – nur nach Absprache mit mir.**
+
+Danke fürs Verständnis ❤

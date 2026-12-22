@@ -309,3 +309,15 @@ belongs in competent hands – use at your own risk.
 ---
 
 <p align="center"><strong>CycleMat · Understand your heater instead of guessing.</strong></p>
+
+---
+
+## 💬 Why non-commercial?
+
+I build this in my spare time, for the love of it, and share it for free. Anyone is welcome to use, modify and pass it on for **private, non-commercial** purposes – that's exactly what it's here for, and it makes me happy to see it used.
+
+What I deliberately **don't** want: other people making money off my work. That's why the project is under the **PolyForm Noncommercial** license and not a classic open-source license. This isn't nitpicking – my work has already been taken by others and turned into profit once. It won't happen to me a second time.
+
+In short: **use it, learn from it, tinker, share it – always welcome. Commercial use – only by arrangement with me.**
+
+Thanks for understanding ❤

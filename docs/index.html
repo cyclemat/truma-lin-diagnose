@@ -200,13 +200,35 @@
 
   <div class="card">
     <h2 data-t="canTitle"></h2>
-    <p class="muted small" data-t="canHint" style="margin:0"></p>
+    <p class="muted small" data-t="canHint" style="margin:0 0 10px"></p>
+    <div class="row">
+      <button class="ghost" id="canListen" data-t="canListen"></button>
+      <select id="canBaud"><option value="250000">250 kbit</option><option value="500000">500 kbit</option></select>
+      <button class="ghost" id="canStop" data-t="canStop" disabled></button>
+      <label class="muted small" style="align-self:center"><input type="checkbox" id="canHb"> <span data-t="canHbLbl"></span></label>
+      <span class="muted" id="canState" style="align-self:center"></span>
+    </div>
+    <textarea id="canIn" class="search" rows="5" style="width:100%;font-family:ui-monospace,Consolas,monospace;resize:vertical" spellcheck="false"></textarea>
+    <div class="row">
+      <button class="primary" id="canDecode" data-t="canDecode"></button>
+      <button class="ghost" id="canFilePick" data-t="canFilePick"></button>
+      <input type="file" id="canFile" accept=".log,.txt,.asc,.trc,.csv,.candump" hidden>
+      <button class="ghost small" id="canSave" data-t="canSave" disabled></button>
+      <span style="flex:1"></span>
+      <span class="muted small" id="canErrState" style="align-self:center"></span>
+      <button class="ghost small" id="canErrPick" data-t="canErrPick"></button>
+      <input type="file" id="canErrFile" accept=".csv" hidden>
+    </div>
+    <table style="margin-top:10px"><thead><tr><th data-t="canColKind"></th><th data-t="canColWho"></th><th data-t="canColMean"></th></tr></thead>
+      <tbody id="canOut"></tbody></table>
+    <div class="muted small" id="canSummary" style="margin-top:6px"></div>
   </div>
 </main>
 <footer data-t="footer"></footer>
 
 <script src="profile.js"></script>
 <script src="lin.js"></script>
+<script src="can.js"></script>
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
@@ -237,8 +259,17 @@ const T = {
     capture: 'Mitschnitt', save: 'Mitschnitt speichern',
     captureHint: 'Alle Frames mit Uhrzeit – bitte bei Problemen oder für Rückmeldungen mitschicken.',
     footer: 'Privates Hobbyprojekt – nicht verbunden mit Truma. Kein Truma-Produkt, kein Support durch Truma. Arbeiten an Gasanlagen nur durch Fachleute.',
-    canTitle: 'Neue Generation (CAN) – in Vorbereitung',
-    canHint: 'Die neueren Truma-Geräte – <b>Aventa 2. Generation</b>, iNet X (Panel/Interface/Connect), RV&nbsp;Core, combineo – sprechen nicht mehr LIN, sondern <b>CAN</b> (J1939, 250&nbsp;kbit). Dieses Tool unterstützt bisher nur LIN; CAN braucht andere Hardware (CAN-Transceiver statt LIN-Adapter). Die Protokollgrundlagen sind erfasst, <b>steuern ist noch nicht möglich</b>.',
+    canTitle: 'Neue Generation (CAN) – Mitlesen & Dekodieren (Beta)',
+    canHint: 'Die neueren Truma-Geräte – <b>Aventa 2. Generation</b>, iNet X (Panel/Interface/Connect), RV&nbsp;Core, combineo – sprechen <b>CAN</b> (J1939, 250&nbsp;kbit). Dieses Werkzeug <b>liest nur mit</b> (es sendet nie) und macht den Verkehr lesbar: wer schreibt welches <b>Thema/Wert</b> (so findet man das Steuern heraus) und <b>Fehlerspeicher</b>-Einträge. Entweder einen <b>Mitschnitt einfügen</b> (candump-/Hex-Format) und <b>Dekodieren</b>, oder mit einem <b>USB-CAN-A</b>-Adapter (Chrome/Edge am PC) <b>live mitlesen</b>. <b>Beta</b> – an echter neuer Truma noch nicht geprüft; Baudrate ggf. auf 500&nbsp;kbit umstellen. Fehlertexte (c) Truma: optional eine eigene <span class="mono">truma_can_fehler_de.csv</span> laden (bleibt auf diesem Rechner).',
+    canListen: 'Live mitlesen (USB-CAN-A)', canStop: 'Stopp', canHbLbl: 'Heartbeat zeigen',
+    canDecode: 'Mitschnitt dekodieren', canFilePick: 'Datei…', canSave: 'Ausgabe speichern',
+    canErrPick: 'Fehlertexte laden…', canErrNone: 'keine Fehlertexte', canErrOn: '{n} Fehlertexte',
+    canColKind: 'Art', canColWho: 'Von → Ziel', canColMean: 'Deutung',
+    canPlaceholder: 'Mitschnitt hier einfügen – z. B.\n  can0  18EF44EA  [8]  11 22 33 44 55 66 77 88\noder  18EF44EA#1122334455667788\n(candump, SavvyCAN, USB-CAN-A-Log …)',
+    canEmpty: 'Nichts erkannt. Format prüfen (29-Bit-ID + Datenbytes) – siehe Beispiel im Feld.',
+    canSummary1: '{n} Nachrichten dekodiert{err}.', canSummaryErr: ', davon {e} mit Fehlercode',
+    canLive: 'Mitlesen… ({baud} kBit) – es wird nichts gesendet', canLiveStop: 'Mitlesen beendet', canLiveErr: 'Fehler: {msg}',
+    canErrBad: 'CSV nicht erkannt (Spalte „code“ und „bedeutung“ erwartet).',
     connected: 'verbunden', notConnected: 'nicht verbunden', open: 'frei', locked: 'gesperrt',
     noErrors: 'keine aktiven Fehler', noValues: 'noch keine Werte', fault: 'Fehler',
     faultHint: 'Bedeutung siehe Service-Unterlagen des Herstellers', noProfile: 'kein Profil – nur Erkennung',
@@ -298,8 +329,17 @@ const T = {
     capture: 'Capture', save: 'Save capture',
     captureHint: 'All frames with timestamps – please attach when reporting problems or feedback.',
     footer: 'Private hobby project – not affiliated with Truma. Not a Truma product, no support by Truma. Work on gas systems by qualified persons only.',
-    canTitle: 'New generation (CAN) – in preparation',
-    canHint: 'The newer Truma devices – <b>Aventa 2nd generation</b>, iNet X (panel/interface/connect), RV&nbsp;Core, combineo – no longer use LIN but <b>CAN</b> (J1939, 250&nbsp;kbit). This tool currently supports LIN only; CAN needs different hardware (a CAN transceiver instead of the LIN adapter). The protocol basics are documented, <b>control is not possible yet</b>.',
+    canTitle: 'New generation (CAN) – listen & decode (beta)',
+    canHint: 'The newer Truma devices – <b>Aventa 2nd generation</b>, iNet X (panel/interface/connect), RV&nbsp;Core, combineo – use <b>CAN</b> (J1939, 250&nbsp;kbit). This tool <b>only listens</b> (it never sends) and makes the traffic readable: who writes which <b>topic/value</b> (that is how you find out how it is controlled) and <b>fault-memory</b> entries. Either <b>paste a capture</b> (candump/hex format) and <b>decode</b> it, or <b>listen live</b> with a <b>USB-CAN-A</b> adapter (Chrome/Edge on a PC). <b>Beta</b> – not yet checked on a real new-generation Truma; switch the bitrate to 500&nbsp;kbit if needed. Fault texts are (c) Truma: optionally load your own <span class="mono">truma_can_fehler_en.csv</span> (stays on this computer).',
+    canListen: 'Listen live (USB-CAN-A)', canStop: 'Stop', canHbLbl: 'Show heartbeat',
+    canDecode: 'Decode capture', canFilePick: 'File…', canSave: 'Save output',
+    canErrPick: 'Load fault texts…', canErrNone: 'no fault texts', canErrOn: '{n} fault texts',
+    canColKind: 'Kind', canColWho: 'From → target', canColMean: 'Meaning',
+    canPlaceholder: 'Paste a capture here – e.g.\n  can0  18EF44EA  [8]  11 22 33 44 55 66 77 88\nor  18EF44EA#1122334455667788\n(candump, SavvyCAN, USB-CAN-A log …)',
+    canEmpty: 'Nothing recognised. Check the format (29-bit ID + data bytes) – see the example in the field.',
+    canSummary1: '{n} messages decoded{err}.', canSummaryErr: ', {e} of them with a fault code',
+    canLive: 'Listening… ({baud} kbit) – nothing is sent', canLiveStop: 'Listening stopped', canLiveErr: 'Error: {msg}',
+    canErrBad: 'CSV not recognised (columns “code” and “bedeutung” expected).',
     connected: 'connected', notConnected: 'not connected', open: 'unlocked', locked: 'locked',
     noErrors: 'no active faults', noValues: 'no values yet', fault: 'Fault',
     faultHint: "meaning: see the manufacturer's service documentation", noProfile: 'no profile – identification only',
@@ -349,8 +389,10 @@ function applyLang() {
     if (/<[a-z]/.test(v)) el.innerHTML = v; else el.textContent = v;
   });
   $('#sigSearch').placeholder = t('filter');
+  if ($('#canIn')) $('#canIn').placeholder = t('canPlaceholder');
   document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('act', b.dataset.lang === lang));
   render(); renderLog();
+  if (window.canRerender) window.canRerender();
 }
 
 // ------------------------------------------------------------------ Fehlertexte (optional, eigene lokale Datei)
@@ -679,7 +721,132 @@ $('#dbFile').onchange = async () => {
   render();
 };
 
-if (!('serial' in navigator)) { $('#noSerial').style.display = 'block'; $('#connect').disabled = true; }
+// ------------------------------------------------------------------ CAN (neue Generation) – nur mitlesen
+const CAN = {
+  rows: [],                 // zuletzt dekodierte Zeilen (für Neuaufbau bei Sprachwechsel + Speichern)
+  err: null, errCount: 0,   // optionale Fehlertexte aus lokaler CSV: code(Zahl) -> {bedeutung, service, geraete}
+  serial: null,             // laufendes Live-Mitlesen
+  live: [],                 // live gesammelte Zeilen
+};
+// kleiner CSV-Leser (Semikolon, Felder in "..." mit eingebetteten ; und Zeilenumbrüchen)
+function csvZeilen(text) {
+  const out = []; let row = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ';') { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; if (f.length || row.length) { row.push(f); out.push(row); row = []; f = ''; } }
+    else f += c;
+  }
+  if (f.length || row.length) { row.push(f); out.push(row); }
+  return out;
+}
+function canErrLaden(text) {
+  const zeilen = csvZeilen(text).filter(r => r.length && !(r[0] || '').startsWith('#'));
+  if (!zeilen.length) return false;
+  let head = zeilen[0].map(s => s.trim().toLowerCase());
+  const iCode = head.findIndex(h => h === 'code');
+  const iBed = head.findIndex(h => h.startsWith('bedeutung'));
+  const iSvc = head.findIndex(h => h.startsWith('service') && !h.includes('hinweis'));
+  const iGer = head.findIndex(h => h === 'geraet' || h === 'gerät' || h === 'device');
+  if (iCode < 0 || iBed < 0) return false;
+  const map = {}; let n = 0;
+  for (let r = 1; r < zeilen.length; r++) {
+    const row = zeilen[r]; const code = parseInt((row[iCode] || '').trim(), 10);
+    if (isNaN(code)) continue;
+    const bed = (row[iBed] || '').trim();
+    if (!map[code]) { map[code] = {bed: [], svc: [], ger: []}; n++; }
+    const e = map[code];
+    if (bed && e.bed.indexOf(bed) < 0) e.bed.push(bed);
+    if (iSvc >= 0 && row[iSvc] && e.svc.indexOf(row[iSvc].trim()) < 0) e.svc.push(row[iSvc].trim());
+    if (iGer >= 0 && row[iGer] && e.ger.indexOf(row[iGer].trim()) < 0) e.ger.push(row[iGer].trim());
+  }
+  CAN.err = map; CAN.errCount = n;
+  return true;
+}
+function canErrText(code) {
+  if (!CAN.err || code == null) return '';
+  const e = CAN.err[code]; if (!e) return '';
+  const svc = e.svc.find(s => /[EW]\d/i.test(s));            // z. B. "Code E517H"
+  return (svc ? svc + ' – ' : '') + (e.bed[0] || '');
+}
+function canErrZeile() {
+  const s = $('#canErrState');
+  s.textContent = CAN.err ? fmt(t('canErrOn'), {n: CAN.errCount.toLocaleString(lang === 'en' ? 'en-GB' : 'de-DE')}) : t('canErrNone');
+}
+function canRender(rows) {
+  CAN.rows = rows;
+  const tb = $('#canOut'); tb.innerHTML = '';
+  let errN = 0;
+  for (const r of rows) {
+    const tr = document.createElement('tr');
+    let mean = esc(r.text);
+    if (r.code != null) {
+      errN++;
+      const txt = canErrText(r.code);
+      if (txt) mean += ` <span class="pill" style="background:var(--warn,#8a5);color:#111">${esc(txt)}</span>`;
+    }
+    tr.innerHTML = `<td class="mono small">${esc(r.kind)}</td><td class="mono small">${esc(r.src)}${r.dst ? ' → ' + esc(r.dst) : ''}</td><td class="small">${mean}</td>`;
+    tb.appendChild(tr);
+  }
+  $('#canSave').disabled = rows.length === 0;
+  const sum = $('#canSummary');
+  if (!rows.length) sum.textContent = '';
+  else sum.textContent = fmt(t('canSummary1'), {n: rows.length, err: errN ? fmt(t('canSummaryErr'), {e: errN}) : ''});
+}
+window.canRerender = () => { canErrZeile(); canRender(CAN.rows); };
+
+$('#canDecode').onclick = () => {
+  const text = $('#canIn').value;
+  const rows = (window.TrumaCan ? TrumaCan.decodeLog(text, {heartbeat: $('#canHb').checked}) : []);
+  canRender(rows);
+  if (!rows.length) $('#canSummary').textContent = t('canEmpty');
+};
+$('#canFilePick').onclick = () => $('#canFile').click();
+$('#canFile').onchange = async ev => {
+  const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+  $('#canIn').value = await f.text(); $('#canDecode').click();
+};
+$('#canErrPick').onclick = () => $('#canErrFile').click();
+$('#canErrFile').onchange = async ev => {
+  const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+  if (!canErrLaden(await f.text())) { alert(t('canErrBad')); return; }
+  canErrZeile(); canRender(CAN.rows);
+};
+$('#canSave').onclick = () => {
+  const head = [`Truma CAN – dekodierter Mitschnitt ${new Date().toISOString()}`, ''];
+  const body = CAN.rows.map(r => `${r.kind}\t${r.src}${r.dst ? ' -> ' + r.dst : ''}\t${r.text}` + (r.code != null && canErrText(r.code) ? `\t[${canErrText(r.code)}]` : ''));
+  const blob = new Blob([head.concat(body).join('\n')], {type: 'text/plain'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `truma-can-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.txt`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+// Live mitlesen über USB-CAN-A (Silent-Modus – es wird nichts gesendet)
+$('#canListen').onclick = async () => {
+  if (!('serial' in navigator)) { alert(t('noSerial')); return; }
+  const baud = parseInt($('#canBaud').value, 10);
+  const sc = new TrumaCan.SerialCan();
+  try { await sc.open(baud); } catch (e) { $('#canState').textContent = fmt(t('canLiveErr'), {msg: String(e.message || e)}); return; }
+  CAN.serial = sc; CAN.live = [];
+  const dec = new TrumaCan.Decoder({heartbeat: $('#canHb').checked});
+  $('#canListen').disabled = true; $('#canStop').disabled = false;
+  $('#canState').textContent = fmt(t('canLive'), {baud: Math.round(baud / 1000)});
+  sc.listen(fr => {
+    const rows = dec.feed(fr.id, fr.data, fr.ext);
+    for (const r of rows) CAN.live.push(r);
+    if (rows.length) canRender(CAN.live);
+  }, e => { $('#canState').textContent = fmt(t('canLiveErr'), {msg: String(e.message || e)}); });
+};
+$('#canStop').onclick = async () => {
+  if (CAN.serial) { try { await CAN.serial.close(); } catch (e) {} CAN.serial = null; }
+  $('#canListen').disabled = false; $('#canStop').disabled = true;
+  $('#canState').textContent = t('canLiveStop');
+};
+canErrZeile();
+
+if (!('serial' in navigator)) { $('#noSerial').style.display = 'block'; $('#connect').disabled = true; $('#canListen').disabled = true; }
 applyLang();
 dbStart();
 </script>

@@ -21,3 +21,8 @@ CLAUDE.md
 
 # Eigene Fehlertext-Datei neben der Online-Seite (lokaler Test) – nie ins Repo
 docs/truma_db.json
+# CAN-Fehlertexte (c) Truma – falls jemand die CSV neben die Seite legt, nie ins Repo
+docs/truma_can_fehler*.csv
+
+# PlatformIO-Build der CYD-Firmware
+firmware/.pio/

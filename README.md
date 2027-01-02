@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/bilder/banner.jpg" alt="Truma LIN-CAN Tool" width="100%">
+</p>
+
 <h1 align="center">🔥 LIN &amp; CAN Diagnose für Truma-Geräte</h1>
 <h3 align="center">Inoffizielles Werkstatt-Werkzeug für den LIN-Bus (Heizungen, Klima) und den CAN-Bus der neuen Generation (iNet X) – mit einfachen Adaptern statt Baby-LIN</h3>
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LIN Diagnose für Truma-Heizungen – online</title>
+<title>LIN &amp; CAN Diagnose für Truma-Geräte – online</title>
 <style>
   :root{
     --bg:#0f1115; --panel:#171a21; --panel2:#1e222b; --line:#2a2f3a;
@@ -70,7 +70,7 @@
 </head>
 <body>
 <header>
-  <div class="logo"><span class="o">LIN</span> <span class="s">Diagnose</span> <span class="t" data-t="sub"></span></div>
+  <div class="logo"><span class="o">LIN</span> <span class="s">&amp;</span> <span class="o">CAN</span> <span class="s">Diagnose</span> <span class="t" data-t="sub"></span></div>
   <span class="pill" data-t="badge"></span>
   <span class="pill"><span class="dot" id="connDot"></span><span id="connTxt"></span></span>
   <div class="lang"><button data-lang="de">DE</button><button data-lang="en">EN</button></div>
@@ -261,9 +261,9 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&
 // ------------------------------------------------------------------ Texte (DE / EN)
 const T = {
   de: {
-    sub: 'für Truma-Heizungen', badge: 'Inoffiziell · kein Truma-Produkt · Beta',
+    sub: 'für Truma-Heizungen, Klima und iNet X', badge: 'Inoffiziell · kein Truma-Produkt · Beta',
     noSerial: 'Dieser Browser kann nicht auf USB-Adapter zugreifen. Bitte <b>Chrome</b> oder <b>Edge</b> am PC verwenden (nicht am Handy). Den Simulator kannst du trotzdem ausprobieren.',
-    howto: '<b>So geht’s:</b><ol><li>FTDI-Adapter (3,3 V) mit LIN-Transceiver an den PC und an die Heizung (LIN, 12 V, Masse) – siehe Anschlussplan unten.</li><li><b>Betriebsart wählen:</b> <b>Slave</b> = CP plus bleibt dran, nur mitlesen (gut für den ersten Test). <b>Master</b> = CP plus abklemmen, Master-Jumper setzen, volle Diagnose.</li><li>Windows: im Gerätemanager beim FTDI-Anschluss den <b>Latency-Timer auf 1 ms</b> stellen.</li><li><b>Adapter verbinden</b> drücken und den Anschluss wählen. Im Master-Betrieb danach <b>Diagnose freischalten</b> (Combi ab 2018, VarioHeat, AquaGo, Klimaanlagen).</li></ol>Ohne Hardware: unten ein simuliertes Gerät starten. <b>Beta</b> – mit dem Python-Werkzeug an einer echten Combi Gas ab 2018 geprüft, diese Online-Version an echter Hardware noch nicht.',
+    howto: '<b>So geht’s:</b><ol><li>FTDI-Adapter (3,3 V) mit LIN-Transceiver an den PC und an die Heizung (LIN, 12 V, Masse) – siehe Anschlussplan unten.</li><li><b>Betriebsart wählen:</b> <b>Slave</b> = CP plus bleibt dran, nur mitlesen (gut für den ersten Test). <b>Master</b> = CP plus abklemmen, Master-Jumper setzen, volle Diagnose.</li><li>Windows: im Gerätemanager beim FTDI-Anschluss den <b>Latency-Timer auf 1 ms</b> stellen.</li><li><b>Adapter verbinden</b> drücken und den Anschluss wählen. Im Master-Betrieb danach <b>Diagnose freischalten</b> (Combi ab 2018, VarioHeat, AquaGo, Klimaanlagen).</li></ol>Ohne Hardware: unten ein simuliertes Gerät starten. <b>Beta</b> – LIN mit Python- und Online-Version an einer echten Combi Gas ab 2018 geprüft. <b>Neue Generation (CAN, iNet X):</b> siehe die beiden CAN-Karten ganz unten.',
     baud: 'Baud', baud9600: '9600 – alle Heizungen', baud19200: '19200 – CI-BUS / CP plus',
     connect: 'Adapter verbinden', simLabel: 'Ohne Hardware', simStart: 'Simulator starten',
     sim2018: 'Simuliert: Combi Gas ab 2018', simAlt: 'Simuliert: Combi Gas bis 2018', simDiesel: 'Simuliert: Combi D Diesel ab 2018',
@@ -358,9 +358,9 @@ const T = {
     warning: 'Warnung', faultHintDb: 'Bedeutung: Fehlertexte laden (Gerät → Fehlertexte)',
   },
   en: {
-    sub: 'for Truma heaters', badge: 'Unofficial · not a Truma product · beta',
+    sub: 'for Truma heaters, air conditioners and iNet X', badge: 'Unofficial · not a Truma product · beta',
     noSerial: 'This browser cannot access USB adapters. Please use <b>Chrome</b> or <b>Edge</b> on a PC (not on a phone). You can still try the simulator.',
-    howto: '<b>How it works:</b><ol><li>Connect the FTDI adapter (3.3 V) with LIN transceiver to the PC and to the heater (LIN, 12 V, ground) – see the wiring diagram below.</li><li><b>Choose the mode:</b> <b>Slave</b> = CP plus stays connected, listen only (good for a first test). <b>Master</b> = unplug the CP plus, set the master jumper, full diagnostics.</li><li>Windows: set the <b>latency timer to 1 ms</b> for the FTDI port in Device Manager.</li><li>Press <b>Connect adapter</b> and choose the port. In master mode then press <b>Unlock diagnostics</b> (Combi 2018+, VarioHeat, AquaGo, air conditioners).</li></ol>Without hardware: start a simulated device below. <b>Beta</b> – checked on a real Combi gas 2018+ with the Python tool, this online version not yet on real hardware.',
+    howto: '<b>How it works:</b><ol><li>Connect the FTDI adapter (3.3 V) with LIN transceiver to the PC and to the heater (LIN, 12 V, ground) – see the wiring diagram below.</li><li><b>Choose the mode:</b> <b>Slave</b> = CP plus stays connected, listen only (good for a first test). <b>Master</b> = unplug the CP plus, set the master jumper, full diagnostics.</li><li>Windows: set the <b>latency timer to 1 ms</b> for the FTDI port in Device Manager.</li><li>Press <b>Connect adapter</b> and choose the port. In master mode then press <b>Unlock diagnostics</b> (Combi 2018+, VarioHeat, AquaGo, air conditioners).</li></ol>Without hardware: start a simulated device below. <b>Beta</b> – LIN checked on a real Combi gas 2018+ with the Python and the online version. <b>New generation (CAN, iNet X):</b> see the two CAN cards at the bottom.',
     baud: 'Baud', baud9600: '9600 – all heaters', baud19200: '19200 – CI-BUS / CP plus',
     connect: 'Connect adapter', simLabel: 'Without hardware', simStart: 'Start simulator',
     sim2018: 'Simulated: Combi gas 2018+', simAlt: 'Simulated: Combi gas before 2018', simDiesel: 'Simulated: Combi D diesel 2018+',

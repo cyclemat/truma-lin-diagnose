@@ -1,8 +1,9 @@
-<h1 align="center">🔥 LIN Diagnostics for Truma Heaters</h1>
-<h3 align="center">Unofficial workshop tool for the LIN bus – with a simple FTDI adapter instead of a Baby-LIN</h3>
+<h1 align="center">🔥 LIN &amp; CAN Diagnostics for Truma Devices</h1>
+<h3 align="center">Unofficial workshop tool for the LIN bus (heaters, air conditioners) and the CAN bus of the new generation (iNet X) – with simple adapters instead of a Baby-LIN</h3>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Bus-LIN%201.3%E2%80%932.2-0089D0" alt="LIN bus">
+  <img src="https://img.shields.io/badge/Bus-CAN%20J1939%20(Beta)-0089D0" alt="CAN bus">
   <img src="https://img.shields.io/badge/Hardware-FTDI%20%2B%20TJA1020%2F1021-0075A9" alt="Hardware">
   <img src="https://img.shields.io/badge/Python-3.9%2B-orange" alt="Python">
   <img src="https://img.shields.io/badge/Dependencies-pyserial%20only-brightgreen" alt="pyserial only">
@@ -20,6 +21,9 @@
 </p>
 
 > **Identify the heater, read live values, show active faults – and clear the fault memory after the repair.**
+>
+> **New (beta):** listen to and decode the CAN bus of the new generation (iNet X, Aventa 2nd generation, RV Core) –
+> and emulate a device of your own for testing. See [wiki: CAN / iNet X](https://github.com/cyclemat/truma-lin-diagnose/wiki/CAN-iNet-X).
 
 ---
 
@@ -38,7 +42,8 @@ with an FTDI adapter (FT232R) and a TJA1021 module, **Python and online version*
 - Important for master mode: common **ground** with the heater, transceiver supplied with **12 V**, SLP high, master
   jumper set, CP Plus unplugged.
 
-If you have a Truma heater and a LIN adapter on your bench: feedback and captures are very welcome!
+If you have a Truma heater and a LIN adapter on your bench – or a system with iNet X and a USB-CAN adapter: feedback
+and captures are very welcome!
 
 ---
 
@@ -47,6 +52,10 @@ If you have a Truma heater and a LIN adapter on your bench: feedback and capture
 Truma heaters talk over the **LIN bus**. The official diagnostics need an expensive Baby-LIN adapter. This tool does
 the same reading with an **FTDI USB adapter and a LIN transceiver costing a few euros** – the UI runs in your
 browser.
+
+The newer generation (iNet X, Aventa 2nd generation, RV Core) speaks **CAN (J1939)**. The online tool has cards of its
+own for it: listen and decode with a **USB-CAN-A adapter** and – for testing – emulate a device of your own (details in
+the [wiki](https://github.com/cyclemat/truma-lin-diagnose/wiki/CAN-iNet-X)).
 
 > 💡 **Where it comes from:** In [Simple Open Camper](https://github.com/cyclemat/simple-open-camper) I already
 > control the Truma heater over the LIN bus. When repairing a Combi (burner/gas nozzle) I was missing a tool that
@@ -77,6 +86,10 @@ browser.
   fault (temperatures, supply voltage, burner starts …), saving to a file
 - 🧹 **Clear the fault memory** – only after a successful repair, with double confirmation
 - 📋 **Log window** in the UI: what was sent and received
+- 🔁 **Listen to & decode CAN** (new generation, online only): who writes which topic/value, fault-memory entries –
+  never transmits
+- 🧪 **Emulate a device** (CAN, online only): registers with the iNet X panel as a device of its own and reports raw
+  values – transmits, only after a switch and a confirmation
 
 ### Supported devices
 
@@ -99,6 +112,7 @@ browser.
 - **FTDI USB adapter** (3.3 V TTL)
 - **LIN transceiver**, e.g. TJA1020 or TJA1021 (ready-made modules with a master jumper are easiest)
 - **12 V** for the transceiver – usually straight from the heater or the vehicle supply
+- For **CAN** (online only): a **USB-CAN-A** adapter and Chrome/Edge on a PC
 
 ---
 
@@ -217,7 +231,7 @@ both used with a **USB-CAN-A** adapter (Chrome/Edge on a PC):
   takes effect immediately.
 
 Both are only tested against a re-built broker, **not yet on a real system**. Check the bitrate (250 or 500 kbit) with
-listening first.
+listening first. Guide: [wiki: CAN / iNet X](https://github.com/cyclemat/truma-lin-diagnose/wiki/CAN-iNet-X).
 
 ---
 
@@ -254,7 +268,7 @@ air conditioners. The simulation answers the way `errorlog.py` expects; whether 
 | `sim.py` | Simulated device for testing without hardware |
 | `test_sim.py` | Tests against the simulation |
 | `web/` | UI for the Python version |
-| `docs/` | Online version (Web Serial, runs entirely in the browser) |
+| `docs/` | Online version (Web Serial, runs entirely in the browser): LIN (`lin.js`) and CAN (`can.js`) |
 | `tools/` | Profile export for the online version, browser test |
 
 ---
@@ -271,6 +285,8 @@ air conditioners. The simulation answers the way `errorlog.py` expects; whether 
 - Many diagnostic values are raw values (states, counters) without plain text.
 - There are **no fault texts** for fault numbers – they belong to the manufacturer and are not included.
 - **Active lockouts cannot be unlocked** – this is intentional and will stay that way.
+- **CAN (new generation):** only tested against a re-built broker, not yet on a real system. Check the bitrate
+  (250 or 500 kbit) with listening first.
 
 ---
 

@@ -41,3 +41,8 @@ mitschicken (als [Issue](https://github.com/cyclemat/truma-lin-diagnose/issues))
 | „Fehler 17“ o. ä. | die Heizung meldet eine Störung | Bedeutung in den Service-Unterlagen des Herstellers |
 
 Die Fehlertexte des Herstellers werden nicht mitgeliefert. Aktive Störungen werden **nicht** entriegelt.
+
+## Neue Generation (CAN)
+
+Die beiden CAN-Karten ganz unten (mitlesen/dekodieren und Gerät nachbilden) sind auf einer eigenen Seite beschrieben:
+[[CAN / iNet X|CAN-iNet-X]].

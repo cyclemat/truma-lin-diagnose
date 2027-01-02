@@ -1,8 +1,9 @@
-<h1 align="center">🔥 LIN Diagnose für Truma-Heizungen</h1>
-<h3 align="center">Inoffizielles Werkstatt-Werkzeug für den LIN-Bus – mit einfachem FTDI-Adapter statt Baby-LIN</h3>
+<h1 align="center">🔥 LIN &amp; CAN Diagnose für Truma-Geräte</h1>
+<h3 align="center">Inoffizielles Werkstatt-Werkzeug für den LIN-Bus (Heizungen, Klima) und den CAN-Bus der neuen Generation (iNet X) – mit einfachen Adaptern statt Baby-LIN</h3>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Bus-LIN%201.3%E2%80%932.2-0089D0" alt="LIN-Bus">
+  <img src="https://img.shields.io/badge/Bus-CAN%20J1939%20(Beta)-0089D0" alt="CAN-Bus">
   <img src="https://img.shields.io/badge/Hardware-FTDI%20%2B%20TJA1020%2F1021-0075A9" alt="Hardware">
   <img src="https://img.shields.io/badge/Python-3.9%2B-orange" alt="Python">
   <img src="https://img.shields.io/badge/Abh%C3%A4ngigkeiten-nur%20pyserial-brightgreen" alt="Nur pyserial">
@@ -20,6 +21,9 @@
 </p>
 
 > **Heizung erkennen, Live-Werte lesen, aktive Fehler anzeigen – und nach der Reparatur den Fehlerspeicher löschen.**
+>
+> **Neu (Beta):** den CAN-Bus der neuen Generation (iNet X, Aventa 2. Generation, RV Core) mitlesen und dekodieren –
+> und zum Testen ein eigenes Gerät nachbilden. Siehe [Wiki: CAN / iNet X](https://github.com/cyclemat/truma-lin-diagnose/wiki/CAN-iNet-X).
 
 ---
 
@@ -38,7 +42,8 @@ Fehlertexte, Freischaltung der 2018er Geräte). **Erster Test an echter Hardware
 - Wichtig für den Master-Betrieb: gemeinsame **Masse** mit der Heizung, Transceiver mit **12 V** versorgt, SLP auf
   High, Master-Brücke gesetzt, CP Plus abgesteckt.
 
-Wer eine Truma-Heizung und einen LIN-Adapter auf dem Tisch hat: Rückmeldungen und Mitschnitte sind sehr willkommen!
+Wer eine Truma-Heizung und einen LIN-Adapter auf dem Tisch hat – oder eine Anlage mit iNet X und einen
+USB-CAN-Adapter: Rückmeldungen und Mitschnitte sind sehr willkommen!
 
 ---
 
@@ -47,6 +52,10 @@ Wer eine Truma-Heizung und einen LIN-Adapter auf dem Tisch hat: Rückmeldungen u
 Truma-Heizungen sprechen über den **LIN-Bus**. Die offizielle Diagnose braucht einen teuren Baby-LIN-Adapter. Dieses
 Werkzeug macht dasselbe Lesen mit einem **FTDI-USB-Adapter und einem LIN-Transceiver für ein paar Euro** – die
 Oberfläche läuft im Browser.
+
+Die neuere Generation (iNet X, Aventa 2. Generation, RV Core) spricht **CAN (J1939)**. Dafür hat das Online-Tool
+eigene Karten: mitlesen und dekodieren mit einem **USB-CAN-A-Adapter** und – zum Testen – ein eigenes Gerät
+nachbilden (Einzelheiten im [Wiki](https://github.com/cyclemat/truma-lin-diagnose/wiki/CAN-iNet-X)).
 
 > 💡 **Woher es kommt:** In [Simple Open Camper](https://github.com/cyclemat/simple-open-camper) bediene ich die
 > Truma-Heizung bereits über den LIN-Bus. Bei der Reparatur einer Combi (Brenner/Gasdüse) fehlte mir dann ein
@@ -77,6 +86,10 @@ Oberfläche läuft im Browser.
   Zeitpunkt des Fehlers (Temperaturen, Bordspannung, Brennerstarts …), Speichern als Datei
 - 🧹 **Fehlerspeicher löschen** – nur nach erfolgreicher Reparatur, mit doppelter Bestätigung
 - 📋 **Protokoll-Fenster** in der Oberfläche: was gesendet und empfangen wurde
+- 🔁 **CAN mitlesen & dekodieren** (neue Generation, nur online): wer schreibt welches Thema/welchen Wert,
+  Fehlerspeicher-Einträge – sendet nie
+- 🧪 **Gerät nachbilden** (CAN, nur online): meldet sich als eigenes Gerät beim iNet-X-Panel an und meldet Rohwerte –
+  sendet, nur nach Schalter und Rückfrage
 
 ### Unterstützte Geräte
 
@@ -99,6 +112,7 @@ Oberfläche läuft im Browser.
 - **FTDI-USB-Adapter** (3,3 V TTL)
 - **LIN-Transceiver**, z. B. TJA1020 oder TJA1021 (fertige Module mit Master-Jumper sind am einfachsten)
 - **12 V** für den Transceiver – meist direkt von der Heizung bzw. dem Bordnetz
+- Für **CAN** (nur online): **USB-CAN-A**-Adapter und Chrome/Edge am PC
 
 ---
 
@@ -214,7 +228,7 @@ beide mit einem **USB-CAN-A**-Adapter (Chrome/Edge am PC):
   nichts an andere Geräte; Start nur mit Schalter „Senden erlauben“ und Rückfrage, **Stopp** wirkt sofort.
 
 Beides ist nur gegen einen selbst nachgebauten Broker getestet, **an einer echten Anlage noch nicht**. Die Bitrate
-(250 oder 500 kbit) vorher mit dem Mitlesen prüfen.
+(250 oder 500 kbit) vorher mit dem Mitlesen prüfen. Anleitung: [Wiki: CAN / iNet X](https://github.com/cyclemat/truma-lin-diagnose/wiki/CAN-iNet-X).
 
 ---
 
@@ -251,7 +265,7 @@ damit **nicht** geprüft.
 | `sim.py` | Simuliertes Gerät zum Testen ohne Hardware |
 | `test_sim.py` | Tests gegen die Simulation |
 | `web/` | Oberfläche für die Python-Version |
-| `docs/` | Online-Version (Web Serial, läuft komplett im Browser) |
+| `docs/` | Online-Version (Web Serial, läuft komplett im Browser): LIN (`lin.js`) und CAN (`can.js`) |
 | `tools/` | Profil-Export für die Online-Version, Browser-Test |
 
 ---
@@ -268,6 +282,8 @@ damit **nicht** geprüft.
 - Viele Diagnosewerte sind Rohwerte (Zustände, Zähler) ohne Klartext.
 - Zu Fehlernummern gibt es **keine Fehlertexte** – die gehören dem Hersteller und werden nicht mitgeliefert.
 - **Aktive Störungen lassen sich nicht entriegeln** – das ist Absicht und bleibt so.
+- **CAN (neue Generation):** nur gegen einen selbst nachgebauten Broker getestet, an einer echten Anlage noch nicht.
+  Die Bitrate (250 oder 500 kbit) vorher mit dem Mitlesen prüfen.
 
 ---
 

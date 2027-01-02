@@ -113,7 +113,7 @@ nachbilden (Einzelheiten im [Wiki](https://github.com/cyclemat/truma-lin-diagnos
 - **FTDI-USB-Adapter** (3,3 V TTL)
 - **LIN-Transceiver**, z. B. TJA1020 oder TJA1021 (fertige Module mit Master-Jumper sind am einfachsten)
 - **12 V** für den Transceiver – meist direkt von der Heizung bzw. dem Bordnetz
-- Für **CAN** (nur online): **USB-CAN-A**-Adapter und Chrome/Edge am PC
+- Für **CAN** (nur online): **USB-CAN-A**-Adapter und Chrome/Edge am PC – oder selbst gebaut aus einem **ESP32‑C3 Super Mini** (Firmware [`adapter-c3/`](adapter-c3/), spricht dasselbe Protokoll, CAN **und** LIN)
 
 ---
 

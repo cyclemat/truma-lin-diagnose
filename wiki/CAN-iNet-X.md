@@ -15,7 +15,9 @@ nicht mehr LIN, sondern **CAN** (J1939, Nachrichten im CBOR-Format). Das Online-
 
 ## Was man braucht
 
-- **USB-CAN-A**-Adapter (Waveshare-Protokoll, „USB-CAN-A“) und **Chrome oder Edge am PC** (Web Serial).
+- **USB-CAN-A**-Adapter (Waveshare-Protokoll, „USB-CAN-A“) und **Chrome oder Edge am PC** (Web Serial). Statt des
+  Fertig-Adapters geht auch ein selbst geflashter **ESP32‑C3 Super Mini** – die Firmware liegt im Repo unter
+  [`adapter-c3/`](https://github.com/cyclemat/truma-lin-diagnose/tree/main/adapter-c3) und spricht dasselbe Protokoll (CAN **und** LIN).
 - Zugang zu **CAN-H, CAN-L und Masse** des iNet-X-Busses. Einen genauen Anschlusspunkt bzw. eine Steckerbelegung haben
   wir noch nicht geprüft – nur an sicher erkannte CAN-Leitungen anschließen.
 - Abschlusswiderstand: Ein Fahrzeug-Bus hat seine 120 Ω normalerweise schon. Den Abschluss am Adapter nur einschalten,
@@ -155,7 +157,9 @@ speak LIN but **CAN** (J1939, messages in CBOR format). The online tool has two 
 
 ## What you need
 
-- A **USB-CAN-A** adapter (Waveshare protocol) and **Chrome or Edge on a PC** (Web Serial).
+- A **USB-CAN-A** adapter (Waveshare protocol) and **Chrome or Edge on a PC** (Web Serial). Instead of the ready-made
+  adapter you can also flash an **ESP32‑C3 Super Mini** – the firmware is in the repo under
+  [`adapter-c3/`](https://github.com/cyclemat/truma-lin-diagnose/tree/main/adapter-c3) and speaks the same protocol (CAN **and** LIN).
 - Access to **CAN-H, CAN-L and ground** of the iNet X bus. We have not checked an exact connection point or connector
   pinout yet – only connect to wires you have identified as CAN for sure.
 - Termination: a vehicle bus normally has its 120 Ω already. Only switch on the adapter's termination when working on

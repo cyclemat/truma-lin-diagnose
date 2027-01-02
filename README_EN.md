@@ -113,7 +113,7 @@ the [wiki](https://github.com/cyclemat/truma-lin-diagnose/wiki/CAN-iNet-X)).
 - **FTDI USB adapter** (3.3 V TTL)
 - **LIN transceiver**, e.g. TJA1020 or TJA1021 (ready-made modules with a master jumper are easiest)
 - **12 V** for the transceiver – usually straight from the heater or the vehicle supply
-- For **CAN** (online only): a **USB-CAN-A** adapter and Chrome/Edge on a PC
+- For **CAN** (online only): a **USB-CAN-A** adapter and Chrome/Edge on a PC – or build your own from an **ESP32‑C3 Super Mini** (firmware [`adapter-c3/`](adapter-c3/), same protocol, CAN **and** LIN)
 
 ---
 

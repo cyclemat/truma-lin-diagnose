@@ -24,5 +24,11 @@ docs/truma_db.json
 # CAN-Fehlertexte (c) Truma – falls jemand die CSV neben die Seite legt, nie ins Repo
 docs/truma_can_fehler*.csv
 
-# PlatformIO-Build der CYD-Firmware
-firmware/.pio/
+# Private CYD-LIN-Diagnosefirmware (secret.*, Entriegelung) – nie ins Repo
+firmware/
+
+# Private CAN-Werkzeuge (Truma-Fehlertexte (c) Truma, Protokollwissen) – nur lokal
+truma_can.py
+truma_can_decode.py
+can_sniff.py
+tools/truma_can_fehlerliste.py

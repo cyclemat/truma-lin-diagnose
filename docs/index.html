@@ -223,6 +223,30 @@
       <tbody id="canOut"></tbody></table>
     <div class="muted small" id="canSummary" style="margin-top:6px"></div>
   </div>
+
+  <div class="card" id="geCard">
+    <h2 data-t="geTitle"></h2>
+    <div class="banner" data-t="geWarn" style="margin-bottom:10px"></div>
+    <p class="muted small" data-t="geHint" style="margin:0 0 10px"></p>
+    <div class="row">
+      <div><label data-t="geTpl"></label><select id="geTpl"></select></div>
+      <div><label data-t="geSaLbl"></label><input id="geSa" type="number" min="128" max="247" value="200" style="width:90px"></div>
+      <div><label data-t="geBaudLbl"></label><select id="geBaud"><option value="250000">250 kbit</option><option value="500000">500 kbit</option><option value="125000">125 kbit</option><option value="1000000">1000 kbit</option></select></div>
+    </div>
+    <label data-t="geDefLbl" style="margin-top:10px"></label>
+    <textarea id="geDef" class="search" rows="9" style="width:100%;font-family:ui-monospace,Consolas,monospace;resize:vertical" spellcheck="false"></textarea>
+    <div class="row">
+      <label class="muted small" style="align-self:center;text-transform:none;letter-spacing:0;margin:0"><input type="checkbox" id="geAllow"> <span data-t="geAllowLbl"></span></label>
+      <button class="primary" id="geStart" data-t="geStart" disabled></button>
+      <button class="danger" id="geStop" data-t="geStop" disabled></button>
+      <span class="muted small" id="geState" style="align-self:center"></span>
+    </div>
+    <table style="margin-top:10px"><thead><tr><th data-t="geColParam"></th><th data-t="geColType"></th><th data-t="geColRaw"></th><th></th></tr></thead>
+      <tbody id="geVals"></tbody></table>
+    <h2 style="margin-top:14px"><span data-t="geLogTitle"></span><span class="r"><button class="ghost small" id="geSave" data-t="geSave" disabled></button></span></h2>
+    <label class="muted small" style="text-transform:none;letter-spacing:0"><input type="checkbox" id="geTraffic" checked> <span data-t="geTrafficLbl"></span></label>
+    <div class="log" id="geLog" style="max-height:320px"></div>
+  </div>
 </main>
 <footer data-t="footer"></footer>
 
@@ -260,7 +284,7 @@ const T = {
     captureHint: 'Alle Frames mit Uhrzeit – bitte bei Problemen oder für Rückmeldungen mitschicken.',
     footer: 'Privates Hobbyprojekt – nicht verbunden mit Truma. Kein Truma-Produkt, kein Support durch Truma. Arbeiten an Gasanlagen nur durch Fachleute.',
     canTitle: 'Neue Generation (CAN) – Mitlesen & Dekodieren (Beta)',
-    canHint: 'Die neueren Truma-Geräte – <b>Aventa 2. Generation</b>, iNet X (Panel/Interface/Connect), RV&nbsp;Core, combineo – sprechen <b>CAN</b> (J1939, 250&nbsp;kbit). Dieses Werkzeug <b>liest nur mit</b> (es sendet nie) und macht den Verkehr lesbar: wer schreibt welches <b>Thema/Wert</b> (so findet man das Steuern heraus) und <b>Fehlerspeicher</b>-Einträge. Entweder einen <b>Mitschnitt einfügen</b> (candump-/Hex-Format) und <b>Dekodieren</b>, oder mit einem <b>USB-CAN-A</b>-Adapter (Chrome/Edge am PC) <b>live mitlesen</b>. <b>Beta</b> – an echter neuer Truma noch nicht geprüft; Baudrate ggf. auf 500&nbsp;kbit umstellen. Fehlertexte (c) Truma: optional eine eigene <span class="mono">truma_can_fehler_de.csv</span> laden (bleibt auf diesem Rechner).',
+    canHint: 'Die neueren Truma-Geräte – <b>Aventa 2. Generation</b>, iNet X (Panel/Interface/Connect), RV&nbsp;Core, combineo – sprechen <b>CAN</b> (J1939, 250&nbsp;kbit). Dieser Teil <b>liest nur mit</b> (er sendet nie; zum Senden siehe „Gerät nachbilden“ unten) und macht den Verkehr lesbar: wer schreibt welches <b>Thema/Wert</b> (so findet man das Steuern heraus) und <b>Fehlerspeicher</b>-Einträge. Entweder einen <b>Mitschnitt einfügen</b> (candump-/Hex-Format) und <b>Dekodieren</b>, oder mit einem <b>USB-CAN-A</b>-Adapter (Chrome/Edge am PC) <b>live mitlesen</b>. <b>Beta</b> – an echter neuer Truma noch nicht geprüft; Baudrate ggf. auf 500&nbsp;kbit umstellen. Fehlertexte (c) Truma: optional eine eigene <span class="mono">truma_can_fehler_de.csv</span> laden (bleibt auf diesem Rechner).',
     canListen: 'Live mitlesen (USB-CAN-A)', canStop: 'Stopp', canHbLbl: 'Heartbeat zeigen',
     canDecode: 'Mitschnitt dekodieren', canFilePick: 'Datei…', canSave: 'Ausgabe speichern',
     canErrPick: 'Fehlertexte laden…', canErrNone: 'keine Fehlertexte', canErrOn: '{n} Fehlertexte',
@@ -270,6 +294,33 @@ const T = {
     canSummary1: '{n} Nachrichten dekodiert{err}.', canSummaryErr: ', davon {e} mit Fehlercode',
     canLive: 'Mitlesen… ({baud} kBit) – es wird nichts gesendet', canLiveStop: 'Mitlesen beendet', canLiveErr: 'Fehler: {msg}',
     canErrBad: 'CSV nicht erkannt (Spalte „code“ und „bedeutung“ erwartet).',
+    geTitle: 'Gerät nachbilden (CAN) – sendet! (Beta)',
+    geWarn: '<b>Dieser Teil sendet auf den CAN-Bus.</b> Das Werkzeug meldet sich beim iNet-X-Panel (Broker) als <b>eigenes Gerät</b> an, stellt seine Themen und Werte vor und meldet Änderungen. Es schreibt <b>nichts an andere Geräte</b>. Die Anlage kann trotzdem auf die Werte reagieren (z.&nbsp;B. auf eine niedrige Batteriespannung) – nur zum Testen, auf eigene Gefahr. <b>Stopp</b> wirkt sofort.',
+    geHint: 'Wozu? Um herauszufinden, ob das Panel/Display fremde Geräte anzeigt und wie es Rohwerte umrechnet (z.&nbsp;B. ob 1330 als 13,30&nbsp;V oder 133,0&nbsp;V erscheint). <b>Alle Werte sind Rohwerte</b> (ganze Zahlen) – Einheit und Faktor sind nicht bekannt, genau das zeigt der Test. Ablauf: erst oben mit <b>Live mitlesen</b> die Bitrate prüfen (kommen Rahmen von Adresse 68 = Panel?), dann Vorlage wählen, „Senden erlauben“, <b>Starten</b>, auf dem Display nachsehen, Werte ändern und <b>Melden</b>. Braucht einen USB-CAN-A-Adapter am iNet-X-CAN (Chrome/Edge am PC). Nur gegen einen nachgebauten Broker getestet, <b>an echter Anlage ungetestet</b>.',
+    geTpl: 'Vorlage', geSaLbl: 'J1939-Adresse', geBaudLbl: 'Bitrate', geDefLbl: 'Gerät (JSON: Themen → Parameter → {type, v, perm, min, max})',
+    geAllowLbl: 'Senden erlauben', geStart: 'Starten (sendet)', geStop: 'Stopp',
+    geConfirm: 'Das Werkzeug sendet jetzt auf den CAN-Bus: es meldet sich als eigenes Gerät an und meldet seine Werte. Es schreibt nichts an andere Geräte, die Anlage kann aber auf die Werte reagieren. Nur zum Testen, auf eigene Gefahr. Starten?',
+    geColParam: 'Thema.Parameter', geColType: 'Typ', geColRaw: 'Rohwert', geReport: 'Melden',
+    geLogTitle: 'Ablauf', geSave: 'Ablauf speichern', geTrafficLbl: 'Busverkehr dazu anzeigen (← empfangen, → gesendet)',
+    geBadDef: 'Gerät fehlerhaft: {msg}', geBusy: 'Der Adapter wird schon zum Mitlesen benutzt – dort erst Stopp drücken.',
+    geStNoBroker: 'kein Broker (Adresse 68) zu hören', geStReg: 'angemeldet als {addr}', geStUnreg: 'nicht angemeldet',
+    geState: 'Adresse {sa} · {reg} · gesendet {tx} · empfangen {rx}{err}', geStErr: ' · Sendefehler {n}',
+    geTplL2: 'Zweite Batterie (L2Bat)', geTplL1: 'Aufbaubatterie (L1Bat)', geTplSolar: 'Solarladung (BatteryMngmt)',
+    geTplWater: 'Wassertanks (FreshWater/GreyWater)', geTplSw: 'Schalter (Switches)', geTplOwn: 'Eigenes Gerät (leer)',
+    ge_ev_start: 'Gestartet (Adresse {sa})', ge_ev_stop: 'Gestoppt – es wird nichts mehr gesendet',
+    ge_ev_claim: 'Beanspruche J1939-Adresse {sa}', ge_ev_saOk: 'Adresse {sa} gehört uns (kein Einspruch)',
+    ge_ev_saLost: 'Adresse {sa} gehört einem anderen Gerät – weiche aus', ge_ev_noSa: 'Keine freie Adresse – gestoppt',
+    ge_ev_regSend: 'Melde mich beim Broker an (Version {pv})', ge_ev_regVer: 'Broker spricht Version {pv} – melde mich damit neu an',
+    ge_ev_regIncompat: 'Broker-Version {pv} ist zu neu (bekannt bis 5.1)', ge_ev_reg: 'Angemeldet als {addr} (Version {pv})',
+    ge_ev_regNoAnswer: 'Keine Anmelde-Antwort – neuer Versuch beim nächsten Lebenszeichen', ge_ev_regNoCts: 'Broker nimmt die Anmeldung nicht an (keine Freigabe/CTS)',
+    ge_ev_pdisc: 'Broker fragt nach unseren Themen – stelle mich vor', ge_ev_discDone: 'Vorgestellt ({n} Nachrichten + Schluss)',
+    ge_ev_write: '{src} schreibt {tn}.{pn} = {v}', ge_ev_writeRo: '{src} will {tn}.{pn} = {v} schreiben – abgelehnt (nur lesen)',
+    ge_ev_writeUnknown: '{src} schreibt unbekannten Wert {tn}.{pn}', ge_ev_read: '{src} liest {tn}.{pn}',
+    ge_ev_devInfo: 'Geräte-Info angefragt (wird nicht beantwortet)', ge_ev_other: 'Nachricht an uns: Steuerfeld {ctrl}, Typ {sub} {txt}',
+    ge_ev_brokerLost: 'Broker seit 3 s stumm – Anmeldung verloren', ge_ev_dereg: 'Vom Broker abgemeldet',
+    ge_ev_txFail: 'Senden fehlgeschlagen ({why})', ge_ev_queueFull: 'Sende-Warteschlange voll – Werte seltener melden',
+    ge_ev_tooBig: 'Nachricht zu groß ({n} Byte)', ge_ev_bigMsg: 'Ein Parameter allein ist größer als 238 Byte ({n}) – kürzer beschreiben',
+    ge_ev_report: 'Melde {tn}.{pn} = {v}', ge_ev_notReg: 'Noch nicht angemeldet – Wert wird beim Vorstellen mitgeschickt',
     connected: 'verbunden', notConnected: 'nicht verbunden', open: 'frei', locked: 'gesperrt',
     noErrors: 'keine aktiven Fehler', noValues: 'noch keine Werte', fault: 'Fehler',
     faultHint: 'Bedeutung siehe Service-Unterlagen des Herstellers', noProfile: 'kein Profil – nur Erkennung',
@@ -330,7 +381,7 @@ const T = {
     captureHint: 'All frames with timestamps – please attach when reporting problems or feedback.',
     footer: 'Private hobby project – not affiliated with Truma. Not a Truma product, no support by Truma. Work on gas systems by qualified persons only.',
     canTitle: 'New generation (CAN) – listen & decode (beta)',
-    canHint: 'The newer Truma devices – <b>Aventa 2nd generation</b>, iNet X (panel/interface/connect), RV&nbsp;Core, combineo – use <b>CAN</b> (J1939, 250&nbsp;kbit). This tool <b>only listens</b> (it never sends) and makes the traffic readable: who writes which <b>topic/value</b> (that is how you find out how it is controlled) and <b>fault-memory</b> entries. Either <b>paste a capture</b> (candump/hex format) and <b>decode</b> it, or <b>listen live</b> with a <b>USB-CAN-A</b> adapter (Chrome/Edge on a PC). <b>Beta</b> – not yet checked on a real new-generation Truma; switch the bitrate to 500&nbsp;kbit if needed. Fault texts are (c) Truma: optionally load your own <span class="mono">truma_can_fehler_en.csv</span> (stays on this computer).',
+    canHint: 'The newer Truma devices – <b>Aventa 2nd generation</b>, iNet X (panel/interface/connect), RV&nbsp;Core, combineo – use <b>CAN</b> (J1939, 250&nbsp;kbit). This part <b>only listens</b> (it never sends; for transmitting see “Emulate a device” below) and makes the traffic readable: who writes which <b>topic/value</b> (that is how you find out how it is controlled) and <b>fault-memory</b> entries. Either <b>paste a capture</b> (candump/hex format) and <b>decode</b> it, or <b>listen live</b> with a <b>USB-CAN-A</b> adapter (Chrome/Edge on a PC). <b>Beta</b> – not yet checked on a real new-generation Truma; switch the bitrate to 500&nbsp;kbit if needed. Fault texts are (c) Truma: optionally load your own <span class="mono">truma_can_fehler_en.csv</span> (stays on this computer).',
     canListen: 'Listen live (USB-CAN-A)', canStop: 'Stop', canHbLbl: 'Show heartbeat',
     canDecode: 'Decode capture', canFilePick: 'File…', canSave: 'Save output',
     canErrPick: 'Load fault texts…', canErrNone: 'no fault texts', canErrOn: '{n} fault texts',
@@ -340,6 +391,33 @@ const T = {
     canSummary1: '{n} messages decoded{err}.', canSummaryErr: ', {e} of them with a fault code',
     canLive: 'Listening… ({baud} kbit) – nothing is sent', canLiveStop: 'Listening stopped', canLiveErr: 'Error: {msg}',
     canErrBad: 'CSV not recognised (columns “code” and “bedeutung” expected).',
+    geTitle: 'Emulate a device (CAN) – transmits! (beta)',
+    geWarn: '<b>This part transmits on the CAN bus.</b> The tool registers with the iNet X panel (broker) as <b>a device of its own</b>, announces its topics and values and reports changes. It writes <b>nothing to other devices</b>. The system may still react to the values (e.g. to a low battery voltage) – for testing only, at your own risk. <b>Stop</b> takes effect immediately.',
+    geHint: 'What for? To find out whether the panel/display shows foreign devices and how it scales raw values (e.g. whether 1330 shows as 13.30&nbsp;V or 133.0&nbsp;V). <b>All values are raw values</b> (integers) – unit and factor are not known, that is exactly what the test shows. Steps: first check the bitrate with <b>Listen live</b> above (do frames from address 68 = panel arrive?), then pick a template, tick “Allow transmitting”, <b>Start</b>, look at the display, change values and <b>Report</b>. Needs a USB-CAN-A adapter on the iNet X CAN (Chrome/Edge on a PC). Only tested against a re-built broker, <b>not tested on a real system</b>.',
+    geTpl: 'Template', geSaLbl: 'J1939 address', geBaudLbl: 'Bitrate', geDefLbl: 'Device (JSON: topics → parameters → {type, v, perm, min, max})',
+    geAllowLbl: 'Allow transmitting', geStart: 'Start (transmits)', geStop: 'Stop',
+    geConfirm: 'The tool will now transmit on the CAN bus: it registers as a device of its own and reports its values. It writes nothing to other devices, but the system may react to the values. For testing only, at your own risk. Start?',
+    geColParam: 'Topic.parameter', geColType: 'Type', geColRaw: 'Raw value', geReport: 'Report',
+    geLogTitle: 'Sequence', geSave: 'Save sequence', geTrafficLbl: 'Also show bus traffic (← received, → sent)',
+    geBadDef: 'Device not valid: {msg}', geBusy: 'The adapter is already used for listening – press Stop there first.',
+    geStNoBroker: 'no broker (address 68) heard', geStReg: 'registered as {addr}', geStUnreg: 'not registered',
+    geState: 'Address {sa} · {reg} · sent {tx} · received {rx}{err}', geStErr: ' · send errors {n}',
+    geTplL2: 'Second battery (L2Bat)', geTplL1: 'Leisure battery (L1Bat)', geTplSolar: 'Solar charging (BatteryMngmt)',
+    geTplWater: 'Water tanks (FreshWater/GreyWater)', geTplSw: 'Switches (Switches)', geTplOwn: 'Own device (empty)',
+    ge_ev_start: 'Started (address {sa})', ge_ev_stop: 'Stopped – nothing is sent any more',
+    ge_ev_claim: 'Claiming J1939 address {sa}', ge_ev_saOk: 'Address {sa} is ours (no objection)',
+    ge_ev_saLost: 'Address {sa} belongs to another device – moving on', ge_ev_noSa: 'No free address – stopped',
+    ge_ev_regSend: 'Registering with the broker (version {pv})', ge_ev_regVer: 'Broker speaks version {pv} – registering again with it',
+    ge_ev_regIncompat: 'Broker version {pv} is too new (known up to 5.1)', ge_ev_reg: 'Registered as {addr} (version {pv})',
+    ge_ev_regNoAnswer: 'No registration answer – retry at the next heartbeat', ge_ev_regNoCts: 'Broker does not accept the registration (no clear-to-send)',
+    ge_ev_pdisc: 'Broker asks for our topics – announcing', ge_ev_discDone: 'Announced ({n} messages + end)',
+    ge_ev_write: '{src} writes {tn}.{pn} = {v}', ge_ev_writeRo: '{src} wants to write {tn}.{pn} = {v} – refused (read only)',
+    ge_ev_writeUnknown: '{src} writes unknown value {tn}.{pn}', ge_ev_read: '{src} reads {tn}.{pn}',
+    ge_ev_devInfo: 'Device info requested (not answered)', ge_ev_other: 'Message to us: control field {ctrl}, type {sub} {txt}',
+    ge_ev_brokerLost: 'Broker silent for 3 s – registration lost', ge_ev_dereg: 'Deregistered by the broker',
+    ge_ev_txFail: 'Sending failed ({why})', ge_ev_queueFull: 'Send queue full – report values less often',
+    ge_ev_tooBig: 'Message too large ({n} bytes)', ge_ev_bigMsg: 'A single parameter is larger than 238 bytes ({n}) – describe it shorter',
+    ge_ev_report: 'Reporting {tn}.{pn} = {v}', ge_ev_notReg: 'Not registered yet – the value goes out with the announcement',
     connected: 'connected', notConnected: 'not connected', open: 'unlocked', locked: 'locked',
     noErrors: 'no active faults', noValues: 'no values yet', fault: 'Fault',
     faultHint: "meaning: see the manufacturer's service documentation", noProfile: 'no profile – identification only',
@@ -393,6 +471,7 @@ function applyLang() {
   document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('act', b.dataset.lang === lang));
   render(); renderLog();
   if (window.canRerender) window.canRerender();
+  if (window.geRerender) window.geRerender();
 }
 
 // ------------------------------------------------------------------ Fehlertexte (optional, eigene lokale Datei)
@@ -845,6 +924,137 @@ $('#canStop').onclick = async () => {
   $('#canState').textContent = t('canLiveStop');
 };
 canErrZeile();
+
+// ------------------------------------------------------------------ Gerät nachbilden (SENDET – nur nach Start mit Rückfrage)
+const GE = {dev: null, link: null, timer: null, log: [], dec: null};
+// Rohwerte: Faktor/Einheit unbekannt – der Test soll sie zeigen. Namen sind Protokollkennungen, keine Texte des Herstellers.
+const GE_TPL = {
+  L2: {name: 'SOC Batterie 2', devType: 6, topics: {L2Bat: {Voltage: {type: 11, v: 133}, Current: {type: 12, v: 1234},
+       SoC: {type: 15, v: 80}, NomCapacity: {type: 13, v: 100}, Temperature: {type: 10, v: 215}}}},
+  L1: {name: 'SOC Batterie 1', devType: 6, topics: {L1Bat: {Voltage: {type: 11, v: 133}, Current: {type: 12, v: 1234},
+       SoC: {type: 15, v: 80}, NomCapacity: {type: 13, v: 100}}}},
+  Solar: {name: 'SOC Solar', devType: 15, topics: {BatteryMngmt: {SolarCharging: {type: 12, v: 1234}}}},
+  Water: {name: 'SOC Wasser', devType: 0, topics: {FreshWater: {Level: {type: 15, v: 60}}, GreyWater: {Level: {type: 15, v: 30}}}},
+  Sw: {name: 'SOC Schalter', devType: 0, topics: {Switches: {GWHeatingMode: {type: 209, v: 0, perm: 2}, GWHeating: {type: 209, v: 0, perm: 2}}}},
+  Own: {name: 'SOC test device', devType: 0, topics: {MyTopic: {MyValue: {type: 1, v: 0, perm: 2}}}},
+};
+const GE_TPL_T = {L2: 'geTplL2', L1: 'geTplL1', Solar: 'geTplSolar', Water: 'geTplWater', Sw: 'geTplSw', Own: 'geTplOwn'};
+const hex4 = n => '0x' + (n >>> 0).toString(16).toUpperCase().padStart(4, '0');
+function geIdent() {
+  let id = parseInt(localStorage.getItem('ge_ident') || '', 10);
+  if (!(id > 0)) { id = 1 + Math.floor(Math.random() * 0x1FFFFE); localStorage.setItem('ge_ident', String(id)); }
+  return id;
+}
+function geLogAdd(line) {
+  const ts = new Date().toLocaleTimeString();
+  GE.log.push(ts + '  ' + line);
+  if (GE.log.length > 600) GE.log.splice(0, GE.log.length - 600);
+  const el = $('#geLog'); el.textContent = GE.log.join('\n'); el.scrollTop = el.scrollHeight;
+  $('#geSave').disabled = false;
+}
+function geEvent(k, i) {
+  const o = Object.assign({}, i);
+  if (o.addr !== undefined) o.addr = hex4(o.addr);
+  if (o.src !== undefined) o.src = hex4(o.src);
+  geLogAdd('• ' + fmt(t('ge_ev_' + k), o));
+  if (k === 'write') geVals();
+  if (k === 'noSa') geStopUi();
+  geState();
+}
+function geTplFill() {
+  const sel = $('#geTpl'), cur = sel.value || 'L2';
+  sel.innerHTML = Object.keys(GE_TPL).map(k => `<option value="${k}">${esc(t(GE_TPL_T[k]))}</option>`).join('');
+  sel.value = cur;
+}
+function geDefFrom() {
+  try { return TrumaCan.checkDef(JSON.parse($('#geDef').value)); }
+  catch (e) { throw new Error(fmt(t('geBadDef'), {msg: e.message})); }
+}
+function geVals() {
+  const tb = $('#geVals'); tb.innerHTML = '';
+  let d; try { d = GE.dev ? GE.dev.def : geDefFrom(); } catch (e) { tb.innerHTML = `<tr><td colspan="4" class="bad small">${esc(e.message)}</td></tr>`; return; }
+  for (const tn of Object.keys(d.topics)) for (const pn of Object.keys(d.topics[tn])) {
+    const p = d.topics[tn][pn], tr = document.createElement('tr');
+    tr.innerHTML = `<td class="mono small">${esc(tn)}.${esc(pn)}</td><td class="small">${p.type}${p.perm ? ' · rw' : ''}</td>` +
+      `<td><input class="mono" style="width:130px" value="${esc(p.v)}"></td><td><button class="ghost small" ${GE.dev ? '' : 'disabled'}>${esc(t('geReport'))}</button></td>`;
+    const inp = tr.querySelector('input'), btn = tr.querySelector('button');
+    inp.onchange = () => { p.v = p.type === 4 ? inp.value : Number(inp.value); if (!GE.dev) geDefWrite(d); };
+    btn.onclick = () => {
+      if (!GE.dev) return;
+      const v = p.type === 4 ? inp.value : Number(inp.value);
+      if (p.type !== 4 && !Number.isFinite(v)) { inp.classList.add('bad'); return; }
+      inp.classList.remove('bad');
+      GE.dev.setValue(tn, pn, v);
+      geLogAdd('• ' + fmt(t(GE.dev.registered ? 'ge_ev_report' : 'ge_ev_notReg'), {tn, pn, v}));
+    };
+    tb.appendChild(tr);
+  }
+}
+function geDefWrite(d) { $('#geDef').value = JSON.stringify(d, null, 1); }
+function geState() {
+  const s = $('#geState');
+  if (!GE.dev) { s.textContent = ''; return; }
+  const st = GE.dev.status();
+  const reg = st.registered ? fmt(t('geStReg'), {addr: hex4(st.addr)}) : (st.broker ? t('geStUnreg') : t('geStNoBroker'));
+  s.textContent = fmt(t('geState'), {sa: st.sa, reg, tx: st.tx, rx: st.rx, err: st.txErr ? fmt(t('geStErr'), {n: st.txErr}) : ''});
+}
+function geTraffic(dir, fr) {
+  if (!$('#geTraffic').checked || !GE.dec) return;
+  for (const r of GE.dec[dir].feed(fr.id, fr.data, fr.ext)) geLogAdd((dir === 'tx' ? '→ ' : '← ') + r.src + (r.dst ? ' → ' + r.dst : '') + '  ' + r.text);
+}
+function geStopUi() {
+  if (GE.timer) { clearInterval(GE.timer); GE.timer = null; }
+  if (GE.dev) { GE.dev.stop(); GE.dev = null; }
+  const l = GE.link; GE.link = null;
+  if (l) { try { l.close(); } catch (e) {} }
+  $('#geStart').disabled = !$('#geAllow').checked; $('#geStop').disabled = true;
+  $('#geAllow').disabled = false; $('#geDef').disabled = false; $('#geTpl').disabled = false; $('#geSa').disabled = false; $('#geBaud').disabled = false;
+  if (!CAN.serial && ('serial' in navigator)) $('#canListen').disabled = false;
+  geVals(); geState();
+}
+// link = {write(frame) -> Promise, listen(onFrame, onErr), close()} – Adapter oder (für Tests) etwas Eigenes
+async function geStartWith(link, def) {
+  GE.link = link;
+  GE.dec = {rx: new TrumaCan.Decoder({}), tx: new TrumaCan.Decoder({})};
+  GE.dev = new TrumaCan.Geraet({
+    def, sa: parseInt($('#geSa').value, 10) || 200, ident: geIdent(),
+    send: fr => { geTraffic('tx', fr); return link.write(fr); },
+    emit: geEvent,
+  });
+  $('#geStart').disabled = true; $('#geStop').disabled = false; $('#canListen').disabled = true;
+  $('#geAllow').disabled = true; $('#geDef').disabled = true; $('#geTpl').disabled = true; $('#geSa').disabled = true; $('#geBaud').disabled = true;
+  link.listen(fr => { if (!GE.dev) return; geTraffic('rx', fr); GE.dev.feed(fr); },
+              e => { geLogAdd('• ' + fmt(t('canLiveErr'), {msg: String(e.message || e)})); geStopUi(); });
+  GE.dev.start();
+  GE.timer = setInterval(() => { if (GE.dev) GE.dev.tick(); }, 20);
+  setTimeout(function st() { if (GE.dev) { geState(); setTimeout(st, 500); } }, 500);
+  geVals();
+}
+window.geStartWith = geStartWith;   // für Tests ohne Adapter
+$('#geTpl').onchange = () => { geDefWrite(JSON.parse(JSON.stringify(GE_TPL[$('#geTpl').value]))); geVals(); };
+$('#geDef').oninput = () => geVals();
+$('#geAllow').onchange = () => { $('#geStart').disabled = !$('#geAllow').checked || !!GE.dev; };
+$('#geStart').onclick = async () => {
+  if (!$('#geAllow').checked || GE.dev) return;
+  let def; try { def = geDefFrom(); } catch (e) { geLogAdd('• ' + e.message); return; }
+  if (CAN.serial) { alert(t('geBusy')); return; }
+  if (!('serial' in navigator)) { alert(t('noSerial').replace(/<[^>]+>/g, '')); return; }
+  if (!confirm(t('geConfirm'))) return;
+  const baud = parseInt($('#geBaud').value, 10);
+  const sc = new TrumaCan.SerialCan();
+  try { await sc.open(baud, true); } catch (e) { geLogAdd('• ' + fmt(t('canLiveErr'), {msg: String(e.message || e)})); try { await sc.close(); } catch (e2) {} return; }
+  geStartWith({write: fr => sc.write(fr), listen: (f, e) => sc.listen(f, e), close: () => sc.close()}, def);
+};
+$('#geStop').onclick = () => { geStopUi(); };
+$('#geSave').onclick = () => {
+  const blob = new Blob([[`Geraet nachbilden – ${new Date().toISOString()}`, $('#geDef').value, ''].concat(GE.log).join('\n')], {type: 'text/plain'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `truma-can-geraet-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.txt`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+window.geRerender = () => { geTplFill(); geVals(); geState(); };
+geTplFill(); $('#geTpl').value = 'L2'; geDefWrite(JSON.parse(JSON.stringify(GE_TPL.L2))); geVals();
 
 if (!('serial' in navigator)) { $('#noSerial').style.display = 'block'; $('#connect').disabled = true; $('#canListen').disabled = true; }
 applyLang();

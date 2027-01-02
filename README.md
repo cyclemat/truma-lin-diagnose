@@ -201,6 +201,21 @@ python errorlog.py clear COM5 0x0340 CONFIRM     # löschen – nur NACH erfolgr
 
 Ohne `CONFIRM` am Ende wird nichts gelöscht.
 
+### 🔁 Neue Generation (CAN): mitlesen und Gerät nachbilden *(Beta, nur online)*
+
+Die neueren Geräte (iNet X, Aventa 2. Generation, RV Core) sprechen CAN (J1939). Das Online-Tool hat dafür zwei Karten,
+beide mit einem **USB-CAN-A**-Adapter (Chrome/Edge am PC):
+
+- **Mitlesen & Dekodieren** – sendet nie (Adapter im Silent-Modus). Zeigt, wer welches Thema/welchen Wert schreibt, und
+  Fehlerspeicher-Einträge. Ein Mitschnitt lässt sich auch einfügen.
+- **Gerät nachbilden** – **sendet**. Das Tool meldet sich beim iNet-X-Panel (Broker) als eigenes Gerät an, stellt eigene
+  Themen vor (Vorlagen: zweite Batterie, Aufbaubatterie, Solar, Wassertanks, Schalter oder ein eigenes Gerät als JSON)
+  und meldet Rohwerte. So sieht man, ob ein Display fremde Geräte anzeigt und wie es die Rohwerte umrechnet. Es schreibt
+  nichts an andere Geräte; Start nur mit Schalter „Senden erlauben“ und Rückfrage, **Stopp** wirkt sofort.
+
+Beides ist nur gegen einen selbst nachgebauten Broker getestet, **an einer echten Anlage noch nicht**. Die Bitrate
+(250 oder 500 kbit) vorher mit dem Mitlesen prüfen.
+
 ---
 
 ## 🛠 Wartung und Tests

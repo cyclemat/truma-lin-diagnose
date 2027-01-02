@@ -203,6 +203,22 @@ python errorlog.py clear COM5 0x0340 CONFIRM     # clear – only AFTER a succes
 
 Without `CONFIRM` at the end nothing is cleared.
 
+### 🔁 New generation (CAN): listen and emulate a device *(beta, online only)*
+
+The newer devices (iNet X, Aventa 2nd generation, RV Core) speak CAN (J1939). The online tool has two cards for this,
+both used with a **USB-CAN-A** adapter (Chrome/Edge on a PC):
+
+- **Listen & decode** – never transmits (adapter in silent mode). Shows who writes which topic/value, plus fault-memory
+  entries. A capture can also be pasted.
+- **Emulate a device** – **transmits**. The tool registers with the iNet X panel (broker) as a device of its own,
+  announces its own topics (templates: second battery, leisure battery, solar, water tanks, switches, or your own device
+  as JSON) and reports raw values. This shows whether a display shows foreign devices and how it scales the raw values.
+  It writes nothing to other devices; it only starts with the “Allow transmitting” switch and a confirmation, **Stop**
+  takes effect immediately.
+
+Both are only tested against a re-built broker, **not yet on a real system**. Check the bitrate (250 or 500 kbit) with
+listening first.
+
 ---
 
 ## 🛠 Maintenance and tests

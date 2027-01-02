@@ -37,7 +37,7 @@ with an FTDI adapter (FT232R) and a TJA1021 module, **Python and online version*
   burner starts, voltage) work.
 - ✅ **Clearing the fault memory** works. Tip: read it first and save the file.
 - ✅ The **online version** (browser) works on the real heater.
-- 🔒 The tool cannot **unlock an active lockout** – this is deliberate (see the note below).
+- 🔒 **Unlocking an active lockout** only works if you load your own `secret.txt` file with the key (see the note below).
 - ❓ All other devices are still untested on real hardware.
 - Important for master mode: common **ground** with the heater, transceiver supplied with **12 V**, SLP high, master
   jumper set, CP Plus unplugged.
@@ -66,9 +66,10 @@ the [wiki](https://github.com/cyclemat/truma-lin-diagnose/wiki/CAN-iNet-X)).
 - 🌐 Browser UI, opens by itself
 - 🧪 **Built-in simulator**: try everything without hardware
 
-> ⚠️ **Diagnostics and repair only.** The tool does **not unlock an active lockout** – the access protection
-> (challenge-response) required for that is deliberately **not** reproduced. After a repair, a gas heater has to be
-> inspected by trained personnel or a gas safety check.
+> ⚠️ **Diagnostics and repair only.** **Unlocking an active lockout** (the device's challenge-response) only works if
+> you load your own `secret.txt` file with the key – the key is **not** supplied. The device
+> allows only a limited number of unlocks, and clearing a fault does not replace troubleshooting. After a repair, a gas
+> heater has to be inspected by trained personnel or a gas safety check.
 
 ---
 
@@ -284,7 +285,7 @@ air conditioners. The simulation answers the way `errorlog.py` expects; whether 
   movers are only identified.
 - Many diagnostic values are raw values (states, counters) without plain text.
 - There are **no fault texts** for fault numbers – they belong to the manufacturer and are not included.
-- **Active lockouts cannot be unlocked** – this is intentional and will stay that way.
+- **Unlocking an active lockout** only works with your own `secret.txt` (one hex byte, stays on your computer); the key is not supplied. It bypasses a protection function – only after the cause is fixed, at your own risk.
 - **CAN (new generation):** only tested against a re-built broker, not yet on a real system. Check the bitrate
   (250 or 500 kbit) with listening first.
 

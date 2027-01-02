@@ -37,7 +37,7 @@ Fehlertexte, Freischaltung der 2018er Geräte). **Erster Test an echter Hardware
   Brennerstarts, Spannung) funktionieren.
 - ✅ **Fehlerspeicher löschen** funktioniert. Tipp: vorher lesen und die Datei speichern.
 - ✅ Die **Online-Version** (Browser) läuft an der echten Heizung.
-- 🔒 Eine **aktive Störung entriegeln** kann das Werkzeug nicht – das ist bewusst so (siehe Hinweis unten).
+- 🔒 Eine **aktive Störung entriegeln** geht nur, wenn du selbst eine Datei `secret.txt` mit dem Schlüssel lädst (siehe Hinweis unten).
 - ❓ Alle anderen Geräte sind an echter Hardware noch ungetestet.
 - Wichtig für den Master-Betrieb: gemeinsame **Masse** mit der Heizung, Transceiver mit **12 V** versorgt, SLP auf
   High, Master-Brücke gesetzt, CP Plus abgesteckt.
@@ -66,9 +66,10 @@ nachbilden (Einzelheiten im [Wiki](https://github.com/cyclemat/truma-lin-diagnos
 - 🌐 Oberfläche im Browser, öffnet sich von selbst
 - 🧪 **Simulator eingebaut**: alles ohne Hardware ausprobieren
 
-> ⚠️ **Nur Diagnose und Instandsetzung.** Das Werkzeug entriegelt **keine aktive Störung** – die dafür nötige
-> Zugangssperre (Challenge-Response) ist bewusst **nicht** nachgebaut. Eine Gasheizung geht nach der Reparatur
-> durch die Abnahme von geschultem Personal bzw. die Gasprüfung.
+> ⚠️ **Nur Diagnose und Instandsetzung.** Eine **aktive Störung entriegeln** (Challenge-Response des Geräts) geht nur,
+> wenn du selbst eine Datei `secret.txt` mit dem Schlüssel lädst – der Schlüssel wird **nicht** mitgeliefert. Das Gerät
+> erlaubt nur begrenzt viele Entriegelungen; das Löschen eines Fehlers ersetzt keine Fehlersuche. Eine Gasheizung geht
+> nach der Reparatur durch die Abnahme von geschultem Personal bzw. die Gasprüfung.
 
 ---
 
@@ -281,7 +282,7 @@ damit **nicht** geprüft.
   Mover werden nur erkannt.
 - Viele Diagnosewerte sind Rohwerte (Zustände, Zähler) ohne Klartext.
 - Zu Fehlernummern gibt es **keine Fehlertexte** – die gehören dem Hersteller und werden nicht mitgeliefert.
-- **Aktive Störungen lassen sich nicht entriegeln** – das ist Absicht und bleibt so.
+- **Aktive Störungen entriegeln** geht nur mit einer selbst geladenen `secret.txt` (ein Hex-Byte, bleibt auf dem Rechner); der Schlüssel wird nicht mitgeliefert. Umgeht eine Schutzfunktion – nur nach behobener Ursache, auf eigene Verantwortung.
 - **CAN (neue Generation):** nur gegen einen selbst nachgebauten Broker getestet, an einer echten Anlage noch nicht.
   Die Bitrate (250 oder 500 kbit) vorher mit dem Mitlesen prüfen.
 
